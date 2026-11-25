@@ -42,8 +42,51 @@ model Tenant {
   plan      Plan         @relation(fields: [planId], references: [id])
   dueDate   DateTime?
   createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-  users     User[]
+  updatedAt   DateTime     @updatedAt
+  users       User[]
+  connections Connection[]
+}
+
+enum ConnectionProvider {
+  WUZAPI
+  EVOLUTION
+}
+
+enum ConnectionStatus {
+  DISCONNECTED
+  CONNECTING
+  QRCODE
+  CONNECTED
+}
+
+/// Uma conexão de WhatsApp de uma empresa, atendida por um motor (provider).
+model Connection {
+  id            Int                @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant             @relation(fields: [tenantId], references: [id])
+  name          String
+  provider      ConnectionProvider
+  status        ConnectionStatus   @default(DISCONNECTED)
+  /// Identificador da instância no motor (nome/ID).
+  instanceKey   String             @unique
+  /// Credencial da instância no motor, criptografada (AES-256-GCM).
+  instanceToken String?
+  /// Segredo que vai na URL do webhook para autenticar os avisos do motor.
+  webhookSecret String
+  qrCode        String?
+  phone         String?
+  isDefault     Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([tenantId])
+}
+
+/// Configurações globais da plataforma (chave/valor). Valores secretos ficam criptografados.
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
 
 model User {

@@ -46,7 +46,7 @@
             <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
             <q-item-section>{{ item.label }}</q-item-section>
             <q-item-section v-if="!item.page" side>
-              <q-badge outline color="grey-6" :label="`Etapa ${item.stage}`" />
+              <q-icon name="schedule" size="16px" color="grey-5" :aria-label="`Chega na Etapa ${item.stage}`"><q-tooltip>Chega na Etapa {{ item.stage }}</q-tooltip></q-icon>
             </q-item-section>
           </q-item>
         </template>

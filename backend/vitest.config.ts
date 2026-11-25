@@ -9,6 +9,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: TEST_DB,
       JWT_SECRET: 'test-secret-test-secret-test-secret-1234',
+      APP_ENCRYPTION_KEY: '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff',
     },
     globalSetup: ['./test/global-setup.ts'],
     fileParallelism: false,

@@ -16,8 +16,8 @@ export const menu = [
   {
     title: 'Canais',
     items: [
-      { path: '/sessoes', label: 'Conexões', icon: 'smartphone', stage: 2, role: 'ADMIN' },
-      { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 2, role: 'ADMIN' },
+      { path: '/sessoes', label: 'Conexões', icon: 'smartphone', page: 'ConnectionsPage', stage: 2, role: 'SUPERVISOR' },
+      { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 3, role: 'ADMIN' },
     ],
   },
   {
@@ -70,6 +70,7 @@ export const menu = [
     items: [
       { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },
       { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER' },
+      { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', stage: 2, role: 'SUPER' },
     ],
   },
 ];

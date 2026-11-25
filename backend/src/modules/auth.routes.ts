@@ -21,6 +21,8 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password', 10);
 
 export async function authRoutes(app: FastifyInstance) {
   const { prisma, config } = app;
+  // Limites anti-força-bruta; nos testes automáticos os logins são muitos e seguidos.
+  const limit = (max: number) => ({ rateLimit: { max: config.NODE_ENV === 'test' ? 10_000 : max, timeWindow: '1 minute' } });
 
   async function session(userId: number) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { tenant: true } });
@@ -40,7 +42,7 @@ export async function authRoutes(app: FastifyInstance) {
     }
   }
 
-  app.post('/auth/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+  app.post('/auth/login', { config: limit(10) }, async (req) => {
     const { email, password } = loginBody.parse(req.body);
     const user = await prisma.user.findUnique({ where: { email } });
     const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
@@ -69,7 +71,7 @@ export async function authRoutes(app: FastifyInstance) {
     return publicUser(user);
   });
 
-  app.post('/auth/signup', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post('/auth/signup', { config: limit(5) }, async (req, reply) => {
     if (!config.SIGNUP_ENABLED) throw forbidden('Cadastro desativado');
     const body = signupBody.parse(req.body);
     const plan = await prisma.plan.findFirst({ where: { isPublic: true, isActive: true }, orderBy: { priceCents: 'asc' } });

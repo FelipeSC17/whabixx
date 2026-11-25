@@ -10,11 +10,18 @@ import { AppError } from './errors.js';
 import { authRoutes } from './modules/auth.routes.js';
 import { userRoutes } from './modules/users.routes.js';
 import { saasRoutes } from './modules/saas.routes.js';
+import { systemRoutes } from './modules/system.routes.js';
+import { connectionRoutes } from './modules/connections.routes.js';
+import { makeCipher, type Cipher } from './crypto.js';
+import { makeProviderRegistry, type ProviderRegistry } from './providers/registry.js';
+import { ProviderError } from './providers/types.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     prisma: PrismaClient;
     config: Config;
+    cipher: Cipher;
+    providers: ProviderRegistry;
   }
 }
 
@@ -22,6 +29,20 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   const app = Fastify({ logger: opts.logger ?? true, trustProxy: true });
   app.decorate('prisma', opts.prisma);
   app.decorate('config', opts.config);
+  const cipher = makeCipher(opts.config.APP_ENCRYPTION_KEY);
+  app.decorate('cipher', cipher);
+  app.decorate('providers', makeProviderRegistry(opts.prisma, cipher));
+
+  // Aceita JSON com corpo vazio (ex.: POST de ação sem dados) como {}.
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    if (!body || !String(body).trim()) return done(null, {});
+    try {
+      done(null, JSON.parse(String(body)));
+    } catch {
+      done(Object.assign(new Error('JSON inválido'), { statusCode: 400 }), undefined);
+    }
+  });
 
   await app.register(helmet);
   await app.register(cors, { origin: opts.config.FRONTEND_URL.split(','), credentials: true });
@@ -40,6 +61,10 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
         issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       });
     }
+    if (err instanceof ProviderError) {
+      req.log.warn({ err }, 'erro do motor de WhatsApp');
+      return reply.code(502).send({ code: 'PROVIDER_ERROR', message: `Falha no motor de WhatsApp: ${err.message}` });
+    }
     if (err instanceof AppError) {
       return reply.code(err.statusCode).send({ code: err.code, message: err.message });
     }
@@ -55,5 +80,7 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(authRoutes);
   await app.register(userRoutes);
   await app.register(saasRoutes);
+  await app.register(systemRoutes);
+  await app.register(connectionRoutes);
   return app;
 }

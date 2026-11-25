@@ -75,6 +75,16 @@ describe('auth', () => {
     expect(dup.statusCode).toBe(409);
   });
 
+  it('aceita POST com content-type JSON e corpo vazio; recusa JSON quebrado', async () => {
+    await seedBasics();
+    const { token } = await login(app, 'admin@acme.test');
+    const empty = await app.inject({ method: 'POST', url: '/auth/logout', headers: { ...bearer(token), 'content-type': 'application/json' }, payload: '' });
+    expect(empty.statusCode).toBe(400); // corpo vazio vira {} e cai na validação (falta refreshToken), não em erro de parser
+    expect(empty.json().code).toBe('VALIDATION');
+    const broken = await app.inject({ method: 'POST', url: '/auth/login', headers: { 'content-type': 'application/json' }, payload: '{oops' });
+    expect(broken.statusCode).toBe(400);
+  });
+
   it('signup pode ser desligado por configuração', async () => {
     const closed = await makeApp({ SIGNUP_ENABLED: 'false' });
     await seedBasics();

@@ -8,6 +8,9 @@ const schema = z.object({
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_DAYS: z.coerce.number().default(30),
   FRONTEND_URL: z.string().default('http://localhost:5173'),
+  APP_ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/i, 'APP_ENCRYPTION_KEY: 64 caracteres hexadecimais'),
+  /** Endereço do backend visto pelos motores (WuzAPI/Evolution) para enviar webhooks. */
+  PUBLIC_API_URL: z.string().url().default('http://localhost:3100'),
   SIGNUP_ENABLED: z
     .string()
     .default('true')

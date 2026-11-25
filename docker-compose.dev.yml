@@ -26,5 +26,51 @@ services:
     ports:
       - "127.0.0.1:6380:6379"
 
+  # Motores de WhatsApp para desenvolvimento (só acessíveis neste PC).
+  # As chaves abaixo valem apenas para o ambiente local; em produção são geradas.
+  wuzapi:
+    image: asternic/wuzapi:1.1.1
+    restart: unless-stopped
+    environment:
+      WUZAPI_ADMIN_TOKEN: wuzapi_dev_admin_token
+      WUZAPI_GLOBAL_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      TZ: America/Sao_Paulo
+      WEBHOOK_FORMAT: json
+      SESSION_DEVICE_NAME: Whabixx
+    ports:
+      - "127.0.0.1:8095:8080"
+    volumes:
+      - wuzapidata:/app/dbdata
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.7
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_URL: http://localhost:8086
+      AUTHENTICATION_API_KEY: evolution_dev_api_key
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://whabixx:whabixx_dev@postgres:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: evolution_dev
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_LOCAL_ENABLED: "false"
+      CONFIG_SESSION_PHONE_CLIENT: Whabixx
+      LOG_LEVEL: ERROR,WARN
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:8086:8080"
+    volumes:
+      - evolutioninstances:/evolution/instances
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   pgdata:
+  wuzapidata:
+  evolutioninstances:
