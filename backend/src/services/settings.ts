@@ -26,6 +26,8 @@ export const settingDefaults = {
     message: 'Olá! No momento estamos fora do horário de atendimento. Assim que voltarmos, responderemos sua mensagem. 🙂',
   } as BusinessHours,
   autoAssign: 'off' as AutoAssign,
+  /** Botão "Sugerir resposta" com IA no chat. */
+  aiSuggestEnabled: false,
   /** Uso interno do rodízio: último atendente que recebeu uma conversa. */
   lastAssignedUserId: 0,
 };

@@ -11,6 +11,7 @@ import {
 import { sendAndStore } from './outbound.js';
 import { getTenantSettings, saveTenantSettings, type BusinessHours, type Weekday } from './settings.js';
 import { ticketInclude } from './tickets.js';
+import { runRules } from './rules.js';
 
 const DAYS: Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -86,8 +87,17 @@ async function runNode(ctx: Ctx, ticket: Ticket, nodes: BotNode[], nodeId: strin
  */
 export async function onCustomerMessage(app: FastifyInstance, conn: Connection, ticketId: number, text: string, isNewTicket: boolean) {
   try {
+    // 1) Regras por palavra-chave (também valem para conversas com atendente, só etiquetando).
+    const ruled = await runRules(app, conn, ticketId, text, isNewTicket);
+    if (ruled.closed) return;
     const ticket = await app.prisma.ticket.findUnique({ where: { id: ticketId }, include: { contact: true } });
     if (!ticket || ticket.status !== 'PENDING') return;
+    // Uma regra já cuidou da mensagem (respondeu ou direcionou): sem bot/aviso de horário para ela.
+    if (ruled.routed || ruled.replied) {
+      if (ticket.botFlowId && ruled.routed) await setTicket(app, ticket.id, stopBot);
+      if (!ticket.botFlowId || ruled.routed) await autoAssign(app, ticket.id);
+      return;
+    }
     const ctx: Ctx = { app, conn, number: ticket.contact.number };
     const settings = await getTenantSettings(app.prisma, ticket.tenantId);
 

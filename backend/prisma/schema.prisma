@@ -35,26 +35,28 @@ model Plan {
 }
 
 model Tenant {
-  id             Int             @id @default(autoincrement())
-  name           String
-  status         TenantStatus    @default(ACTIVE)
-  planId         Int
-  plan           Plan            @relation(fields: [planId], references: [id])
-  dueDate        DateTime?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  users          User[]
-  connections    Connection[]
-  contacts       Contact[]
-  tickets        Ticket[]
-  queues         Queue[]
-  quickReplies   QuickReply[]
-  tags           Tag[]
-  closingReasons ClosingReason[]
-  teams          Team[]
-  ratings        Rating[]
-  settings       TenantSetting[]
-  chatFlows      ChatFlow[]
+  id                Int                @id @default(autoincrement())
+  name              String
+  status            TenantStatus       @default(ACTIVE)
+  planId            Int
+  plan              Plan               @relation(fields: [planId], references: [id])
+  dueDate           DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  users             User[]
+  connections       Connection[]
+  contacts          Contact[]
+  tickets           Ticket[]
+  queues            Queue[]
+  quickReplies      QuickReply[]
+  tags              Tag[]
+  closingReasons    ClosingReason[]
+  teams             Team[]
+  ratings           Rating[]
+  settings          TenantSetting[]
+  chatFlows         ChatFlow[]
+  automationRules   AutomationRule[]
+  knowledgeArticles KnowledgeArticle[]
 }
 
 enum ConnectionProvider {
@@ -312,4 +314,57 @@ model ChatFlow {
   connections Connection[]
 
   @@unique([tenantId, name])
+}
+
+// ======================= Etapa 4.2 =======================
+
+/// Regra disparada por mensagem do cliente que contém palavras-chave.
+model AutomationRule {
+  id             Int             @id @default(autoincrement())
+  tenantId       Int
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+  name           String
+  isActive       Boolean         @default(true)
+  /// Palavras/frases (sem diferenciar acento/maiúscula).
+  keywords       Json
+  /// any = qualquer palavra; all = todas.
+  matchMode      String          @default("any")
+  /// Só na primeira mensagem de uma conversa nova.
+  onlyNewTicket  Boolean         @default(false)
+  /// { tagIds?: number[], queueId?: number, reply?: string, close?: boolean }
+  actions        Json
+  priority       Int             @default(0)
+  /// Não avalia as regras seguintes quando esta dispara.
+  stopProcessing Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  logs           AutomationLog[]
+
+  @@index([tenantId, isActive, priority])
+}
+
+model AutomationLog {
+  id        Int            @id @default(autoincrement())
+  tenantId  Int
+  ruleId    Int
+  rule      AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  ticketId  Int
+  /// Resumo legível do que foi feito.
+  summary   String
+  createdAt DateTime       @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+model KnowledgeArticle {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  title     String
+  content   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
 }

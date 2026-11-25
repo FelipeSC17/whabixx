@@ -169,6 +169,7 @@ export async function managementRoutes(app: FastifyInstance) {
       })
       .optional(),
     autoAssign: z.enum(['off', 'least_busy', 'round_robin']).optional(),
+    aiSuggestEnabled: z.boolean().optional(),
   });
   app.get('/tenant-settings', async (req) => publicSettings(await getTenantSettings(prisma, req.user.tenantId)));
   app.put('/tenant-settings', { preHandler: atLeast('ADMIN') }, async (req) =>
