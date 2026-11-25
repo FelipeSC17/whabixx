@@ -12,6 +12,10 @@ import { userRoutes } from './modules/users.routes.js';
 import { saasRoutes } from './modules/saas.routes.js';
 import { systemRoutes } from './modules/system.routes.js';
 import { connectionRoutes } from './modules/connections.routes.js';
+import { ticketRoutes } from './modules/tickets.routes.js';
+import { contactRoutes } from './modules/contacts.routes.js';
+import { queueRoutes } from './modules/queues.routes.js';
+import { noopRealtime, type Realtime } from './realtime.js';
 import { makeCipher, type Cipher } from './crypto.js';
 import { makeProviderRegistry, type ProviderRegistry } from './providers/registry.js';
 import { ProviderError } from './providers/types.js';
@@ -22,6 +26,7 @@ declare module 'fastify' {
     config: Config;
     cipher: Cipher;
     providers: ProviderRegistry;
+    realtime: Realtime;
   }
 }
 
@@ -32,6 +37,7 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   const cipher = makeCipher(opts.config.APP_ENCRYPTION_KEY);
   app.decorate('cipher', cipher);
   app.decorate('providers', makeProviderRegistry(opts.prisma, cipher));
+  app.decorate('realtime', noopRealtime());
 
   // Aceita JSON com corpo vazio (ex.: POST de ação sem dados) como {}.
   app.removeContentTypeParser('application/json');
@@ -82,5 +88,8 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(saasRoutes);
   await app.register(systemRoutes);
   await app.register(connectionRoutes);
+  await app.register(ticketRoutes);
+  await app.register(contactRoutes);
+  await app.register(queueRoutes);
   return app;
 }

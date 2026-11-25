@@ -35,16 +35,20 @@ model Plan {
 }
 
 model Tenant {
-  id        Int          @id @default(autoincrement())
-  name      String
-  status    TenantStatus @default(ACTIVE)
-  planId    Int
-  plan      Plan         @relation(fields: [planId], references: [id])
-  dueDate   DateTime?
-  createdAt DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  users       User[]
-  connections Connection[]
+  id           Int          @id @default(autoincrement())
+  name         String
+  status       TenantStatus @default(ACTIVE)
+  planId       Int
+  plan         Plan         @relation(fields: [planId], references: [id])
+  dueDate      DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  users        User[]
+  connections  Connection[]
+  contacts     Contact[]
+  tickets      Ticket[]
+  queues       Queue[]
+  quickReplies QuickReply[]
 }
 
 enum ConnectionProvider {
@@ -78,6 +82,7 @@ model Connection {
   isDefault     Boolean            @default(false)
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
+  tickets       Ticket[]
 
   @@index([tenantId])
 }
@@ -101,6 +106,8 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]
+  tickets       Ticket[]
+  queues        Queue[]
 
   @@index([tenantId])
 }
@@ -115,4 +122,99 @@ model RefreshToken {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+// ======================= Etapa 3: atendimento =======================
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  /// Só dígitos, com DDI (ex.: 5511999990000).
+  number    String
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tickets   Ticket[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, name])
+}
+
+model Queue {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  color     String   @default("#6d4df2")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+  tickets   Ticket[]
+
+  @@unique([tenantId, name])
+}
+
+enum TicketStatus {
+  PENDING // aguardando atendimento
+  OPEN // em atendimento
+  CLOSED
+}
+
+model Ticket {
+  id            Int          @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  contactId     Int
+  contact       Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  connectionId  Int?
+  connection    Connection?  @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  userId        Int?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  queueId       Int?
+  queue         Queue?       @relation(fields: [queueId], references: [id], onDelete: SetNull)
+  status        TicketStatus @default(PENDING)
+  lastMessage   String?
+  lastMessageAt DateTime     @default(now())
+  unreadCount   Int          @default(0)
+  closedAt      DateTime?
+  closeReason   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  messages      Message[]
+
+  @@index([tenantId, status, lastMessageAt])
+  @@index([contactId])
+}
+
+model Message {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  ticketId   Int
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// ID da mensagem no WhatsApp (evita duplicar quando o motor reenvia o aviso).
+  externalId String?
+  fromMe     Boolean
+  body       String
+  senderName String?
+  /// Usuário do Whabixx que enviou (null = cliente ou celular).
+  userId     Int?
+  createdAt  DateTime @default(now())
+
+  @@unique([ticketId, externalId])
+  @@index([ticketId, createdAt])
+}
+
+model QuickReply {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  shortcut  String
+  message   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, shortcut])
 }

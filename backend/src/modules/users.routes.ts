@@ -38,6 +38,15 @@ export async function userRoutes(app: FastifyInstance) {
     return user;
   }
 
+  // Lista mínima (id e nome) para qualquer usuário — usada em transferências de atendimento.
+  app.get('/users/directory', async (req) =>
+    prisma.user.findMany({
+      where: { tenantId: req.user.tenantId, isActive: true },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    }),
+  );
+
   app.get('/users', { preHandler: atLeast('SUPERVISOR') }, async (req) => {
     const { tenantId } = listQuery.parse(req.query);
     const users = await prisma.user.findMany({

@@ -6,6 +6,7 @@ import { atLeast, authenticate } from '../auth/guards.js';
 import { badRequest, notFound } from '../errors.js';
 import { PROVIDERS } from '../providers/registry.js';
 import type { InstanceRef, LinkStatus, ProviderName } from '../providers/types.js';
+import { ingestMessage } from '../services/tickets.js';
 
 const createBody = z.object({
   name: z.string().trim().min(1).max(60),
@@ -76,7 +77,9 @@ export async function connectionRoutes(app: FastifyInstance) {
           },
         });
       }
-      // Mensagens ('message') passam a ser tratadas na Etapa 3 (atendimento).
+      else if (ev.type === 'message') {
+        await ingestMessage(prisma, app.realtime, c, ev);
+      }
     }
     return reply.code(200).send({ ok: true });
   });

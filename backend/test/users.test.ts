@@ -57,6 +57,17 @@ describe('usuários', () => {
     expect(other.statusCode).toBe(404);
   });
 
+  it('diretório: atendente vê só id e nome dos colegas ativos da empresa', async () => {
+    await seedBasics();
+    const { token } = await login(app, 'agente@acme.test');
+    const r = await app.inject({ method: 'GET', url: '/users/directory', headers: bearer(token) });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual([
+      { id: expect.any(Number), name: 'admin' },
+      { id: expect.any(Number), name: 'agente' },
+    ]);
+  });
+
   it('ninguém apaga a si mesmo', async () => {
     const s = await seedBasics();
     const { token } = await login(app, 'admin@acme.test');

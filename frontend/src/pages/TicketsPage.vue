@@ -1,0 +1,374 @@
+<template>
+  <q-page class="tickets-page row no-wrap">
+    <!-- Lista de conversas -->
+    <aside class="ticket-list column no-wrap" :class="{ 'gt-sm': !!selectedId }">
+      <q-tabs v-model="tab" dense align="justify" active-color="primary" indicator-color="primary" class="q-pt-sm">
+        <q-tab name="PENDING" no-caps>
+          <span>Aguardando <q-badge v-if="counts.PENDING" color="orange-8" :label="counts.PENDING" /></span>
+        </q-tab>
+        <q-tab name="OPEN" no-caps>
+          <span>Atendendo <q-badge v-if="counts.OPEN" color="primary" :label="counts.OPEN" /></span>
+        </q-tab>
+        <q-tab name="CLOSED" no-caps label="Encerrados" />
+      </q-tabs>
+      <div class="q-pa-sm">
+        <q-input v-model="search" dense outlined debounce="350" placeholder="Buscar nome ou número" clearable>
+          <template #prepend><q-icon name="search" /></template>
+        </q-input>
+      </div>
+      <q-scroll-area class="col">
+        <div v-if="loadingList" class="q-pa-lg text-center"><q-spinner color="primary" /></div>
+        <div v-else-if="!tickets.length" class="q-pa-lg text-center wb-muted">{{ emptyText }}</div>
+        <q-list separator>
+          <q-item v-for="t in tickets" :key="t.id" clickable :active="t.id === selectedId" active-class="bg-indigo-1"
+            @click="select(t.id)">
+            <q-item-section avatar>
+              <q-avatar color="indigo-2" text-color="indigo-9">{{ initial(t.contact.name) }}</q-avatar>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label class="text-weight-bold ellipsis">{{ t.contact.name }}</q-item-label>
+              <q-item-label caption lines="1">{{ t.lastMessage || 'Sem mensagens' }}</q-item-label>
+              <q-item-label v-if="t.queue || t.user" caption class="row items-center q-gutter-x-xs">
+                <q-badge v-if="t.queue" :style="{ background: t.queue.color }" :label="t.queue.name" />
+                <span v-if="t.user && tab !== 'PENDING'" class="wb-muted">· {{ t.user.name }}</span>
+              </q-item-label>
+            </q-item-section>
+            <q-item-section side top class="items-end">
+              <q-item-label caption>{{ shortTime(t.lastMessageAt) }}</q-item-label>
+              <q-badge v-if="t.unreadCount" rounded color="positive" :label="t.unreadCount" class="q-mt-xs" />
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-scroll-area>
+    </aside>
+
+    <!-- Conversa -->
+    <section class="col column no-wrap chat" :class="{ 'gt-sm': !selectedId }">
+      <div v-if="!ticket" class="col column items-center justify-center wb-muted">
+        <q-icon name="forum" size="56px" color="grey-5" />
+        <div class="q-mt-sm">Escolha uma conversa à esquerda</div>
+      </div>
+      <template v-else>
+        <header class="chat-header row items-center no-wrap q-px-md q-py-sm">
+          <q-btn flat round dense icon="arrow_back" class="lt-md q-mr-sm" aria-label="Voltar para a lista" @click="select(null)" />
+          <q-avatar color="indigo-2" text-color="indigo-9">{{ initial(ticket.contact.name) }}</q-avatar>
+          <div class="q-ml-sm col ellipsis">
+            <div class="text-weight-bold ellipsis">{{ ticket.contact.name }}</div>
+            <div class="text-caption wb-muted">
+              +{{ ticket.contact.number }}<span v-if="ticket.connection"> · {{ ticket.connection.name }}</span>
+              <span v-if="ticket.user"> · com {{ ticket.user.name }}</span>
+            </div>
+          </div>
+          <q-btn v-if="ticket.status === 'PENDING'" unelevated color="primary" icon="play_arrow" label="Atender" :loading="acting" @click="act('accept')" />
+          <template v-if="ticket.status !== 'CLOSED'">
+            <q-btn flat round icon="swap_horiz" aria-label="Transferir" @click="openTransfer"><q-tooltip>Transferir</q-tooltip></q-btn>
+            <q-btn flat round icon="check_circle" color="positive" aria-label="Encerrar" @click="closeDialog = true"><q-tooltip>Encerrar</q-tooltip></q-btn>
+          </template>
+          <q-btn v-else unelevated color="primary" icon="replay" label="Reabrir" :loading="acting" @click="act('reopen')" />
+        </header>
+
+        <q-scroll-area ref="scroller" class="col messages">
+          <div class="q-pa-md column q-gutter-y-sm">
+            <div v-if="hasMore" class="text-center">
+              <q-btn flat dense no-caps color="primary" label="Carregar mensagens anteriores" :loading="loadingOlder" @click="loadOlder" />
+            </div>
+            <div v-for="m in messages" :key="m.id" class="row" :class="m.fromMe ? 'justify-end' : 'justify-start'">
+              <div class="bubble" :class="m.fromMe ? 'mine' : 'theirs'">
+                <div v-if="m.fromMe && m.senderName" class="text-caption text-weight-bold text-primary">{{ m.senderName }}</div>
+                <div class="body">{{ m.body }}</div>
+                <div class="text-caption text-right wb-muted q-mt-xs">{{ time(m.createdAt) }}</div>
+              </div>
+            </div>
+          </div>
+        </q-scroll-area>
+
+        <footer class="composer q-pa-sm">
+          <q-banner v-if="ticket.status === 'CLOSED'" dense class="bg-grey-2 rounded-borders">
+            Atendimento encerrado{{ ticket.closeReason ? ` — ${ticket.closeReason}` : '' }}. Reabra para responder.
+          </q-banner>
+          <div v-else class="row items-end no-wrap q-gutter-sm">
+            <q-input v-model="draft" class="col" outlined dense autogrow type="textarea" :input-style="{ maxHeight: '140px' }"
+              placeholder="Escreva uma mensagem — / para respostas rápidas" @keydown="onKey">
+              <q-menu v-model="showReplies" no-focus no-parent-event anchor="top left" self="bottom left" fit>
+                <q-list dense style="max-height: 240px">
+                  <q-item v-for="r in replyMatches" :key="r.id" clickable @click="useReply(r)">
+                    <q-item-section>
+                      <q-item-label class="text-weight-bold">/{{ r.shortcut }}</q-item-label>
+                      <q-item-label caption lines="2">{{ r.message }}</q-item-label>
+                    </q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-input>
+            <q-btn round unelevated color="primary" icon="send" aria-label="Enviar" :loading="sending" :disable="!draft.trim()" @click="send" />
+          </div>
+        </footer>
+      </template>
+    </section>
+
+    <!-- Transferir -->
+    <q-dialog v-model="transferDialog">
+      <q-card class="wb-card" style="width: 400px; max-width: 95vw">
+        <q-card-section class="text-h6">Transferir atendimento</q-card-section>
+        <q-card-section class="q-gutter-md">
+          <q-select v-model="transfer.queueId" :options="queueOptions" emit-value map-options clearable label="Fila" outlined />
+          <q-select v-model="transfer.userId" :options="userOptions" emit-value map-options clearable label="Atendente (opcional)" outlined
+            hint="Sem atendente, a conversa volta para 'Aguardando' na fila escolhida" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Cancelar" v-close-popup />
+          <q-btn color="primary" unelevated label="Transferir" :loading="acting" :disable="!transfer.queueId && !transfer.userId" @click="doTransfer" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <!-- Encerrar -->
+    <q-dialog v-model="closeDialog">
+      <q-card class="wb-card" style="width: 400px; max-width: 95vw">
+        <q-card-section class="text-h6">Encerrar atendimento</q-card-section>
+        <q-card-section>
+          <q-input v-model="closeReason" label="Motivo (opcional)" outlined autofocus @keyup.enter="doClose" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Cancelar" v-close-popup />
+          <q-btn color="positive" unelevated label="Encerrar" :loading="acting" @click="doClose" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+  </q-page>
+</template>
+
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
+import { api, errorMessage } from '@/api';
+import { useAuth } from '@/stores/auth';
+import { getSocket } from '@/socket';
+
+const $q = useQuasar();
+const auth = useAuth();
+const route = useRoute();
+const router = useRouter();
+
+const tab = ref(['PENDING', 'OPEN', 'CLOSED'].includes(route.query.tab) ? route.query.tab : 'OPEN');
+const search = ref('');
+const tickets = ref([]);
+const counts = ref({ PENDING: 0, OPEN: 0 });
+const loadingList = ref(false);
+const selectedId = ref(route.query.t ? Number(route.query.t) : null);
+const ticket = ref(null);
+const messages = ref([]);
+const hasMore = ref(false);
+const loadingOlder = ref(false);
+const draft = ref('');
+const sending = ref(false);
+const acting = ref(false);
+const scroller = ref(null);
+const quickReplies = ref([]);
+const transferDialog = ref(false);
+const transfer = ref({ queueId: null, userId: null });
+const queueOptions = ref([]);
+const userOptions = ref([]);
+const closeDialog = ref(false);
+const closeReason = ref('');
+
+const isManager = computed(() => auth.can('SUPERVISOR'));
+const emptyText = computed(() => ({ PENDING: 'Ninguém aguardando', OPEN: 'Nenhuma conversa em atendimento', CLOSED: 'Nenhum atendimento encerrado' })[tab.value]);
+const fail = (e) => $q.notify({ type: 'negative', message: errorMessage(e) });
+const initial = (n) => (n || '?').trim().charAt(0).toUpperCase();
+const time = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function shortTime(d) {
+  const dt = new Date(d);
+  return dt.toDateString() === new Date().toDateString() ? time(d) : dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+async function loadList() {
+  loadingList.value = true;
+  try {
+    const [l, c] = await Promise.all([
+      api.get('/tickets', { params: { status: tab.value, search: search.value || undefined } }),
+      api.get('/tickets/counts'),
+    ]);
+    tickets.value = l.data;
+    counts.value = c.data;
+  } catch (e) {
+    fail(e);
+  } finally {
+    loadingList.value = false;
+  }
+}
+
+function scrollBottom() {
+  nextTick(() => scroller.value?.setScrollPercentage('vertical', 1, 150));
+}
+
+async function openTicket(id) {
+  ticket.value = null;
+  messages.value = [];
+  if (!id) return;
+  try {
+    const [t, m] = await Promise.all([api.get(`/tickets/${id}`), api.get(`/tickets/${id}/messages`)]);
+    ticket.value = t.data;
+    messages.value = m.data;
+    hasMore.value = m.data.length >= 60;
+    scrollBottom();
+    if (t.data.unreadCount && (t.data.userId === auth.user.id || isManager.value)) api.post(`/tickets/${id}/read`).catch(() => {});
+  } catch (e) {
+    fail(e);
+  }
+}
+
+async function loadOlder() {
+  if (!messages.value.length) return;
+  loadingOlder.value = true;
+  try {
+    const { data } = await api.get(`/tickets/${ticket.value.id}/messages`, { params: { beforeId: messages.value[0].id } });
+    messages.value = [...data, ...messages.value];
+    hasMore.value = data.length >= 60;
+  } catch (e) {
+    fail(e);
+  } finally {
+    loadingOlder.value = false;
+  }
+}
+
+function select(id) {
+  selectedId.value = id;
+  router.replace({ query: { ...route.query, tab: tab.value, t: id || undefined } });
+}
+
+async function send() {
+  const body = draft.value.trim();
+  if (!body || sending.value) return;
+  sending.value = true;
+  try {
+    const { data } = await api.post(`/tickets/${ticket.value.id}/messages`, { body });
+    if (!messages.value.some((m) => m.id === data.id)) messages.value.push(data);
+    draft.value = '';
+    scrollBottom();
+  } catch (e) {
+    fail(e);
+  } finally {
+    sending.value = false;
+  }
+}
+
+// Respostas rápidas: digite "/" + atalho.
+const replyQuery = computed(() => (draft.value.startsWith('/') ? draft.value.slice(1).toLowerCase() : null));
+const replyMatches = computed(() =>
+  replyQuery.value === null ? [] : quickReplies.value.filter((r) => r.shortcut.includes(replyQuery.value)).slice(0, 8),
+);
+const showReplies = computed({ get: () => replyMatches.value.length > 0, set: () => {} });
+function useReply(r) {
+  draft.value = r.message;
+}
+function onKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (replyMatches.value.length === 1 && replyQuery.value !== null) useReply(replyMatches.value[0]);
+    else send();
+  }
+}
+
+async function act(action, payload) {
+  acting.value = true;
+  try {
+    const { data } = await api.post(`/tickets/${ticket.value.id}/${action}`, payload);
+    ticket.value = data;
+    if (action === 'accept' || action === 'reopen') {
+      tab.value = 'OPEN';
+      select(data.id);
+    }
+    return data;
+  } catch (e) {
+    fail(e);
+  } finally {
+    acting.value = false;
+  }
+}
+
+async function openTransfer() {
+  transfer.value = { queueId: ticket.value.queueId, userId: null };
+  transferDialog.value = true;
+  try {
+    const [q, u] = await Promise.all([api.get('/queues'), api.get('/users/directory')]);
+    queueOptions.value = q.data.map((x) => ({ value: x.id, label: x.name }));
+    userOptions.value = u.data.map((x) => ({ value: x.id, label: x.name }));
+  } catch (e) {
+    fail(e);
+  }
+}
+async function doTransfer() {
+  const payload = {};
+  if (transfer.value.queueId !== undefined) payload.queueId = transfer.value.queueId;
+  payload.userId = transfer.value.userId || null;
+  if (await act('transfer', payload)) {
+    transferDialog.value = false;
+    $q.notify({ type: 'positive', message: 'Atendimento transferido' });
+    if (payload.userId !== auth.user.id && !isManager.value) select(null);
+  }
+}
+async function doClose() {
+  if (await act('close', { reason: closeReason.value || undefined })) {
+    closeDialog.value = false;
+    closeReason.value = '';
+    $q.notify({ type: 'positive', message: 'Atendimento encerrado' });
+  }
+}
+
+// ---------- Tempo real ----------
+function visibleInTab(t) {
+  if (t.status !== tab.value) return false;
+  if (isManager.value || t.status === 'PENDING') return true;
+  return t.userId === auth.user.id;
+}
+function onTicket(t) {
+  const i = tickets.value.findIndex((x) => x.id === t.id);
+  if (visibleInTab(t) && (!search.value || t.contact.name.toLowerCase().includes(search.value.toLowerCase()) || t.contact.number.includes(search.value))) {
+    if (i >= 0) tickets.value.splice(i, 1);
+    tickets.value.unshift(t);
+  } else if (i >= 0) tickets.value.splice(i, 1);
+  if (ticket.value?.id === t.id) ticket.value = t;
+  api.get('/tickets/counts').then((r) => (counts.value = r.data)).catch(() => {});
+}
+function onMessage({ ticketId, message }) {
+  if (ticket.value?.id !== ticketId || messages.value.some((m) => m.id === message.id)) return;
+  messages.value.push(message);
+  scrollBottom();
+  if (!message.fromMe && (ticket.value.userId === auth.user.id || isManager.value)) api.post(`/tickets/${ticketId}/read`).catch(() => {});
+}
+
+const socket = getSocket();
+onMounted(() => {
+  socket.on('ticket:update', onTicket);
+  socket.on('message:new', onMessage);
+  loadList();
+  openTicket(selectedId.value);
+  api.get('/quick-replies').then((r) => (quickReplies.value = r.data)).catch(() => {});
+});
+onBeforeUnmount(() => {
+  socket.off('ticket:update', onTicket);
+  socket.off('message:new', onMessage);
+});
+
+watch([tab, search], () => {
+  router.replace({ query: { ...route.query, tab: tab.value } });
+  loadList();
+});
+watch(selectedId, openTicket);
+</script>
+
+<style scoped>
+.tickets-page { height: calc(100vh - 50px); }
+.ticket-list { width: 360px; min-width: 300px; border-right: 1px solid #e6e8f0; background: #fff; }
+.chat { background: #f4f5fb; min-width: 0; }
+.chat-header { background: #fff; border-bottom: 1px solid #e6e8f0; gap: 6px; }
+.messages { background: #efeef8; }
+.bubble { max-width: min(72%, 560px); padding: 8px 12px; border-radius: 14px; box-shadow: 0 1px 2px rgba(24, 33, 52, 0.08); }
+.bubble.mine { background: #e5dcff; border-bottom-right-radius: 4px; }
+.bubble.theirs { background: #fff; border-bottom-left-radius: 4px; }
+.bubble .body { white-space: pre-wrap; word-break: break-word; }
+.composer { background: #fff; border-top: 1px solid #e6e8f0; }
+@media (max-width: 1023px) { .ticket-list { width: 100%; } }
+</style>

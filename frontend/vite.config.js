@@ -14,6 +14,8 @@ export default defineConfig({
     proxy: {
       // Em desenvolvimento, /api vai para o backend local.
       '/api': { target: 'http://127.0.0.1:3100', rewrite: (p) => p.replace(/^\/api/, '') },
+      // Tempo real (Socket.IO)
+      '/socket.io': { target: 'http://127.0.0.1:3100', ws: true },
     },
   },
 });

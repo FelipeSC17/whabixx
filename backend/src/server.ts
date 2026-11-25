@@ -1,9 +1,11 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { prisma } from './db.js';
+import { attachSocket } from './realtime.js';
 
 const config = loadConfig();
 const app = await buildApp({ config, prisma });
+attachSocket(app);
 
 const shutdown = async () => {
   await app.close();
