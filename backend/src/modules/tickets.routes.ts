@@ -6,6 +6,10 @@ import { badRequest, forbidden, notFound } from '../errors.js';
 import { ticketInclude } from '../services/tickets.js';
 import { sendAndStore } from '../services/outbound.js';
 import { getTenantSettings } from '../services/settings.js';
+import { autoAssign } from '../services/automation.js';
+
+/** Um humano assumiu: o chatbot para de responder. */
+const stopBot = { botFlowId: null, botNodeId: null, botRetries: 0 } as const;
 
 const listQuery = z.object({
   status: z.enum(['PENDING', 'OPEN', 'CLOSED']).default('OPEN'),
@@ -116,6 +120,7 @@ export async function ticketRoutes(app: FastifyInstance) {
       lastMessage: body.length > 120 ? `${body.slice(0, 117)}...` : body,
       lastMessageAt: message.createdAt,
       unreadCount: 0,
+      ...stopBot,
       ...(t.status === 'PENDING' || !t.userId ? { status: 'OPEN', userId: req.user.sub } : {}),
     });
     return reply.code(201).send(message);
@@ -126,7 +131,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     const t = await load(req, id);
     if (t.status === 'CLOSED') throw badRequest('TICKET_CLOSED', 'Atendimento encerrado');
     await assertCanAct(req, t);
-    return update(id, { status: 'OPEN', userId: req.user.sub, unreadCount: 0 });
+    return update(id, { ...stopBot, status: 'OPEN', userId: req.user.sub, unreadCount: 0 });
   });
 
   app.post('/tickets/:id/read', async (req) => {
@@ -151,6 +156,13 @@ export async function ticketRoutes(app: FastifyInstance) {
       ...(body.queueId !== undefined ? { queueId: body.queueId } : {}),
       userId: body.userId ?? null,
       status: body.userId ? 'OPEN' : 'PENDING',
+      ...stopBot,
+    }).then(async (t) => {
+      if (t.status === 'PENDING') {
+        await autoAssign(app, t.id);
+        return load(req, t.id);
+      }
+      return t;
     });
   });
 

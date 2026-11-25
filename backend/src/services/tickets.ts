@@ -25,7 +25,13 @@ const preview = (text: string) => (text.length > 120 ? `${text.slice(0, 117)}...
  * evita duplicar e avisa a empresa em tempo real.
  */
 export async function ingestMessage(
-  deps: { prisma: PrismaClient; realtime: Realtime; send?: SendAndStore },
+  deps: {
+    prisma: PrismaClient;
+    realtime: Realtime;
+    send?: SendAndStore;
+    /** Chamado depois de gravar uma mensagem do cliente (horário, chatbot, distribuição). */
+    afterCustomerMessage?: (ticketId: number, text: string, isNewTicket: boolean) => Promise<void>;
+  },
   conn: Connection,
   ev: MessageEvent,
 ) {
@@ -59,6 +65,7 @@ export async function ingestMessage(
     if (rated) return rated;
   }
 
+  const isNewTicket = !ticket;
   if (!ticket) {
     ticket = await prisma.ticket.create({ data: { tenantId: conn.tenantId, contactId: contact.id, connectionId: conn.id } });
   }
@@ -80,13 +87,15 @@ export async function ingestMessage(
       lastMessage: preview(body),
       lastMessageAt: message.createdAt,
       connectionId: ticket.connectionId ?? conn.id,
-      ...(ev.fromMe ? {} : { unreadCount: { increment: 1 } }),
+      // Mensagem enviada pelo celular (não pelo Whabixx): um humano assumiu, o bot para.
+      ...(ev.fromMe ? { botFlowId: null, botNodeId: null } : { unreadCount: { increment: 1 } }),
     },
     include: ticketInclude,
   });
 
   realtime.toTenant(conn.tenantId, 'message:new', { ticketId: ticket.id, message });
   realtime.toTenant(conn.tenantId, 'ticket:update', updated);
+  if (!ev.fromMe && deps.afterCustomerMessage) await deps.afterCustomerMessage(ticket.id, body, isNewTicket);
   return message;
 }
 

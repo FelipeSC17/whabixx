@@ -33,6 +33,10 @@
                 {{ statusInfo[c.status].label }}
               </q-chip>
               <div v-if="c.phone" class="text-caption">+{{ c.phone }}</div>
+              <q-select v-if="isAdmin" :model-value="c.chatFlowId" :options="flowOptions" emit-value map-options dense borderless
+                options-dense class="q-mt-xs" style="max-width: 240px" @update:model-value="(v) => setFlow(c, v)">
+                <template #prepend><q-icon name="smart_toy" size="18px" :color="c.chatFlowId ? 'primary' : 'grey-5'" /></template>
+              </q-select>
             </div>
             <q-btn v-if="isAdmin" flat round dense icon="more_vert" aria-label="Mais opções">
               <q-menu>
@@ -154,11 +158,23 @@ const replace = (c) => {
   else rows.value.push(c);
 };
 
+const flows = ref([]);
+const flowOptions = computed(() => [{ value: null, label: 'Sem chatbot' }, ...flows.value.map((f) => ({ value: f.id, label: `Chatbot: ${f.name}` }))]);
+async function setFlow(c, chatFlowId) {
+  try {
+    replace((await api.put(`/connections/${c.id}`, { chatFlowId })).data);
+    $q.notify({ type: 'positive', message: chatFlowId ? 'Chatbot ligado à conexão' : 'Chatbot desligado desta conexão' });
+  } catch (e) {
+    fail(e);
+  }
+}
+
 async function load() {
   try {
     const [c, a] = await Promise.all([api.get('/connections'), api.get('/system/providers/available')]);
     rows.value = c.data;
     available.value = a.data;
+    if (isAdmin.value) flows.value = (await api.get('/chat-flows')).data;
   } catch (e) {
     fail(e);
   } finally {

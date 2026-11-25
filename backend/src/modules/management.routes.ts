@@ -2,11 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { atLeast, authenticate } from '../auth/guards.js';
 import { AppError, notFound } from '../errors.js';
-import { getTenantSettings, saveTenantSettings } from '../services/settings.js';
+import { getTenantSettings, publicSettings, saveTenantSettings } from '../services/settings.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const ids = z.object({ ids: z.array(z.number().int().positive()).max(500) });
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor no formato #RRGGBB');
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário no formato HH:MM');
 const isUnique = (e: unknown) => (e as { code?: string })?.code === 'P2002';
 const conflict = (what: string) => new AppError(409, 'ALREADY_EXISTS', `Já existe ${what} com esse nome`);
 
@@ -152,10 +153,26 @@ export async function managementRoutes(app: FastifyInstance) {
     ratingMessage: z.string().trim().min(5).max(1000).optional(),
     ratingThanks: z.string().trim().min(1).max(500).optional(),
     requireCloseReason: z.boolean().optional(),
+    businessHours: z
+      .object({
+        enabled: z.boolean(),
+        timezone: z.string().min(3).max(60),
+        week: z.object(
+          Object.fromEntries(
+            ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((d) => [
+              d,
+              z.array(z.tuple([hhmm, hhmm])).max(6),
+            ]),
+          ),
+        ),
+        message: z.string().trim().min(1).max(1000),
+      })
+      .optional(),
+    autoAssign: z.enum(['off', 'least_busy', 'round_robin']).optional(),
   });
-  app.get('/tenant-settings', async (req) => getTenantSettings(prisma, req.user.tenantId));
+  app.get('/tenant-settings', async (req) => publicSettings(await getTenantSettings(prisma, req.user.tenantId)));
   app.put('/tenant-settings', { preHandler: atLeast('ADMIN') }, async (req) =>
-    saveTenantSettings(prisma, req.user.tenantId, settingsBody.parse(req.body)),
+    publicSettings(await saveTenantSettings(prisma, req.user.tenantId, settingsBody.parse(req.body) as never)),
   );
 
   // ---------------- Avaliações ----------------

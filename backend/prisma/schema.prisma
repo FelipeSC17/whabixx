@@ -54,6 +54,7 @@ model Tenant {
   teams          Team[]
   ratings        Rating[]
   settings       TenantSetting[]
+  chatFlows      ChatFlow[]
 }
 
 enum ConnectionProvider {
@@ -85,6 +86,9 @@ model Connection {
   qrCode        String?
   phone         String?
   isDefault     Boolean            @default(false)
+  /// Chatbot que recebe as conversas novas desta conexão.
+  chatFlowId    Int?
+  chatFlow      ChatFlow?          @relation(fields: [chatFlowId], references: [id], onDelete: SetNull)
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
   tickets       Ticket[]
@@ -171,29 +175,34 @@ enum TicketStatus {
 }
 
 model Ticket {
-  id                Int          @id @default(autoincrement())
-  tenantId          Int
-  tenant            Tenant       @relation(fields: [tenantId], references: [id])
-  contactId         Int
-  contact           Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  connectionId      Int?
-  connection        Connection?  @relation(fields: [connectionId], references: [id], onDelete: SetNull)
-  userId            Int?
-  user              User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
-  queueId           Int?
-  queue             Queue?       @relation(fields: [queueId], references: [id], onDelete: SetNull)
-  status            TicketStatus @default(PENDING)
-  lastMessage       String?
-  lastMessageAt     DateTime     @default(now())
-  unreadCount       Int          @default(0)
-  closedAt          DateTime?
-  closeReason       String?
+  id                   Int          @id @default(autoincrement())
+  tenantId             Int
+  tenant               Tenant       @relation(fields: [tenantId], references: [id])
+  contactId            Int
+  contact              Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  connectionId         Int?
+  connection           Connection?  @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  userId               Int?
+  user                 User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  queueId              Int?
+  queue                Queue?       @relation(fields: [queueId], references: [id], onDelete: SetNull)
+  status               TicketStatus @default(PENDING)
+  lastMessage          String?
+  lastMessageAt        DateTime     @default(now())
+  unreadCount          Int          @default(0)
+  closedAt             DateTime?
+  closeReason          String?
   /// Quando o pedido de avaliação foi enviado ao cliente.
-  ratingRequestedAt DateTime?
-  rating            Rating?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
-  messages          Message[]
+  ratingRequestedAt    DateTime?
+  /// Chatbot conduzindo a conversa (até transferir para humano).
+  botFlowId            Int?
+  botNodeId            String?
+  botRetries           Int          @default(0)
+  outOfHoursNotifiedAt DateTime?
+  rating               Rating?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  messages             Message[]
 
   @@index([tenantId, status, lastMessageAt])
   @@index([contactId])
@@ -285,4 +294,22 @@ model TenantSetting {
   value    String
 
   @@id([tenantId, key])
+}
+
+// ======================= Etapa 4: chatbot =======================
+
+/// Fluxo de chatbot. `nodes` é a lista de etapas (veja src/services/bot.ts para o formato).
+model ChatFlow {
+  id          Int          @id @default(autoincrement())
+  tenantId    Int
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  name        String
+  isActive    Boolean      @default(true)
+  startNodeId String
+  nodes       Json
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  connections Connection[]
+
+  @@unique([tenantId, name])
 }

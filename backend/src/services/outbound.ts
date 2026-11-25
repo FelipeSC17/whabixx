@@ -14,11 +14,13 @@ export async function sendAndStore(
     opts.number,
     opts.body,
   );
+  // Se o motor repetir um ID já usado neste ticket, grava sem ID em vez de perder a mensagem.
+  const taken = sent.id ? await app.prisma.message.findFirst({ where: { ticketId: opts.ticketId, externalId: sent.id } }) : null;
   const message = await app.prisma.message.create({
     data: {
       tenantId: conn.tenantId,
       ticketId: opts.ticketId,
-      externalId: sent.id ?? null,
+      externalId: taken ? null : sent.id ?? null,
       fromMe: true,
       body: opts.body,
       userId: opts.userId ?? null,

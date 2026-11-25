@@ -66,7 +66,11 @@ export function fakeWuzapi(adminToken = 'ADM') {
       user.loggedIn = false;
       return { body: { code: 200, success: true, data: { Details: 'Logged out' } } };
     }
-    if (req.path === '/chat/send/text') return { body: { code: 200, success: true, data: { Id: 'MSGWUZ1', Details: 'Sent' } } };
+    if (req.path === '/chat/send/text') {
+      if (st.failSend) return { status: 500, body: { code: 500, error: 'failed to send', success: false } };
+      st.sent = (st.sent ?? 0) + 1;
+      return { body: { code: 200, success: true, data: { Id: `MSGWUZ${st.sent}`, Details: 'Sent' } } };
+    }
     return { status: 404, body: { error: 'not found' } };
   }, {});
 }

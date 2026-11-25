@@ -28,7 +28,10 @@
               <q-avatar color="indigo-2" text-color="indigo-9">{{ initial(t.contact.name) }}</q-avatar>
             </q-item-section>
             <q-item-section>
-              <q-item-label class="text-weight-bold ellipsis">{{ t.contact.name }}</q-item-label>
+              <q-item-label class="text-weight-bold ellipsis">
+                {{ t.contact.name }}
+                <q-icon v-if="t.botFlowId" name="smart_toy" color="primary" size="16px"><q-tooltip>Com o chatbot</q-tooltip></q-icon>
+              </q-item-label>
               <q-item-label caption lines="1">{{ t.lastMessage || 'Sem mensagens' }}</q-item-label>
               <q-item-label v-if="t.contact.tags?.length" caption class="row q-gutter-x-xs">
                 <q-badge v-for="tg in t.contact.tags" :key="tg.id" :style="{ background: tg.color }" :label="tg.name" />

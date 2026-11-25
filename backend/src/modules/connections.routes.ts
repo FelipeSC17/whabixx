@@ -8,12 +8,18 @@ import { PROVIDERS } from '../providers/registry.js';
 import type { InstanceRef, LinkStatus, ProviderName } from '../providers/types.js';
 import { ingestMessage } from '../services/tickets.js';
 import { sendAndStore } from '../services/outbound.js';
+import { onCustomerMessage } from '../services/automation.js';
 
 const createBody = z.object({
   name: z.string().trim().min(1).max(60),
   provider: z.enum(PROVIDERS as [string, ...string[]]),
 });
-const updateBody = z.object({ name: z.string().trim().min(1).max(60).optional(), isDefault: z.boolean().optional() });
+const updateBody = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  isDefault: z.boolean().optional(),
+  /** Chatbot que atende as conversas novas desta conexão (null = nenhum). */
+  chatFlowId: z.number().int().positive().nullable().optional(),
+});
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const sendBody = z.object({
   to: z.string().regex(/^\d{10,15}$/, 'Número só com dígitos, com DDI e DDD (ex.: 5511999990000)'),
@@ -80,7 +86,12 @@ export async function connectionRoutes(app: FastifyInstance) {
       }
       else if (ev.type === 'message') {
         await ingestMessage(
-          { prisma, realtime: app.realtime, send: (conn, opts) => sendAndStore(app, conn, opts) },
+          {
+            prisma,
+            realtime: app.realtime,
+            send: (conn, opts) => sendAndStore(app, conn, opts),
+            afterCustomerMessage: (ticketId, text, isNew) => onCustomerMessage(app, c, ticketId, text, isNew),
+          },
           c,
           ev,
         );
@@ -137,6 +148,9 @@ export async function connectionRoutes(app: FastifyInstance) {
       const { id } = idParam.parse(req.params);
       const body = updateBody.parse(req.body);
       const c = await findOwn(req, id);
+      if (body.chatFlowId && !(await prisma.chatFlow.findFirst({ where: { id: body.chatFlowId, tenantId: c.tenantId } }))) {
+        throw notFound('Chatbot');
+      }
       if (body.isDefault) {
         await prisma.connection.updateMany({ where: { tenantId: c.tenantId }, data: { isDefault: false } });
       }
