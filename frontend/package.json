@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/onest": "^5.3.1",
     "@quasar/extras": "^2.1.0",
     "axios": "^1.21.1",
     "pinia": "^4.1.0",

@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { Quasar, Notify, Dialog, Loading } from 'quasar';
 import quasarLang from 'quasar/lang/pt-BR';
+import '@fontsource-variable/onest';
 import '@quasar/extras/material-icons/material-icons.css';
 import 'quasar/src/css/index.sass';
 import './css/app.scss';
