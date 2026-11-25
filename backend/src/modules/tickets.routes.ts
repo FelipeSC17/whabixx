@@ -3,13 +3,15 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticate } from '../auth/guards.js';
 import { badRequest, forbidden, notFound } from '../errors.js';
-import type { ProviderName } from '../providers/types.js';
 import { ticketInclude } from '../services/tickets.js';
+import { sendAndStore } from '../services/outbound.js';
+import { getTenantSettings } from '../services/settings.js';
 
 const listQuery = z.object({
   status: z.enum(['PENDING', 'OPEN', 'CLOSED']).default('OPEN'),
   search: z.string().trim().max(80).optional(),
   take: z.coerce.number().int().min(1).max(100).default(50),
+  tagId: z.coerce.number().int().positive().optional(),
 });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const msgQuery = z.object({
@@ -25,7 +27,7 @@ const closeBody = z.object({ reason: z.string().trim().max(200).optional() });
 const isManager = (req: FastifyRequest) => req.user.role !== 'AGENT';
 
 export async function ticketRoutes(app: FastifyInstance) {
-  const { prisma, cipher, providers } = app;
+  const { prisma } = app;
   app.addHook('preHandler', authenticate);
 
   const emit = (t: Ticket & object) => app.realtime.toTenant(t.tenantId, 'ticket:update', t);
@@ -67,6 +69,7 @@ export async function ticketRoutes(app: FastifyInstance) {
   app.get('/tickets', async (req) => {
     const q = listQuery.parse(req.query);
     const where = await visibility(req, q.status);
+    if (q.tagId) where.AND = [{ contact: { tags: { some: { id: q.tagId } } } }];
     if (q.search) {
       where.contact = { OR: [{ name: { contains: q.search, mode: 'insensitive' } }, { number: { contains: q.search.replace(/\D/g, '') || q.search } }] };
     }
@@ -107,15 +110,7 @@ export async function ticketRoutes(app: FastifyInstance) {
       throw badRequest('CONNECTION_OFFLINE', `A conexão "${conn.name}" não está conectada ao WhatsApp. Conecte em Conexões e tente de novo.`);
     }
     const me = await prisma.user.findUniqueOrThrow({ where: { id: req.user.sub }, select: { name: true } });
-    const provider = await providers.get(conn.provider as ProviderName);
-    const sent = await provider.sendText(
-      { key: conn.instanceKey, secret: conn.instanceToken ? cipher.decrypt(conn.instanceToken) : null },
-      t.contact.number,
-      body,
-    );
-    const message = await prisma.message.create({
-      data: { tenantId: t.tenantId, ticketId: t.id, externalId: sent.id ?? null, fromMe: true, body, userId: req.user.sub, senderName: me.name },
-    });
+    const message = await sendAndStore(app, conn, { ticketId: t.id, number: t.contact.number, body, userId: req.user.sub, senderName: me.name });
     // Responder um atendimento aguardando já o assume.
     await update(t.id, {
       lastMessage: body.length > 120 ? `${body.slice(0, 117)}...` : body,
@@ -123,7 +118,6 @@ export async function ticketRoutes(app: FastifyInstance) {
       unreadCount: 0,
       ...(t.status === 'PENDING' || !t.userId ? { status: 'OPEN', userId: req.user.sub } : {}),
     });
-    app.realtime.toTenant(t.tenantId, 'message:new', { ticketId: t.id, message });
     return reply.code(201).send(message);
   });
 
@@ -165,7 +159,23 @@ export async function ticketRoutes(app: FastifyInstance) {
     const { reason } = closeBody.parse(req.body);
     const t = await load(req, id);
     await assertCanAct(req, t);
-    return update(id, { status: 'CLOSED', closedAt: new Date(), closeReason: reason ?? null, unreadCount: 0 });
+    if (t.status === 'CLOSED') throw badRequest('TICKET_CLOSED', 'Atendimento já encerrado');
+    const settings = await getTenantSettings(prisma, t.tenantId);
+    if (settings.requireCloseReason && !reason) {
+      throw badRequest('CLOSE_REASON_REQUIRED', 'Escolha o motivo do encerramento');
+    }
+    let ratingRequestedAt: Date | null = null;
+    const conn = t.connectionId ? await prisma.connection.findUnique({ where: { id: t.connectionId } }) : null;
+    if (settings.ratingEnabled && conn?.status === 'CONNECTED') {
+      try {
+        await sendAndStore(app, conn, { ticketId: t.id, number: t.contact.number, body: settings.ratingMessage, senderName: 'Sistema' });
+        ratingRequestedAt = new Date();
+      } catch (e) {
+        // Encerrar não pode falhar porque o pedido de avaliação não saiu.
+        req.log.warn({ err: e, ticketId: t.id }, 'falha ao enviar pedido de avaliação');
+      }
+    }
+    return update(id, { status: 'CLOSED', closedAt: new Date(), closeReason: reason ?? null, unreadCount: 0, ratingRequestedAt });
   });
 
   app.post('/tickets/:id/reopen', async (req) => {

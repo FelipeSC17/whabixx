@@ -15,6 +15,7 @@ import { connectionRoutes } from './modules/connections.routes.js';
 import { ticketRoutes } from './modules/tickets.routes.js';
 import { contactRoutes } from './modules/contacts.routes.js';
 import { queueRoutes } from './modules/queues.routes.js';
+import { managementRoutes } from './modules/management.routes.js';
 import { noopRealtime, type Realtime } from './realtime.js';
 import { makeCipher, type Cipher } from './crypto.js';
 import { makeProviderRegistry, type ProviderRegistry } from './providers/registry.js';
@@ -91,5 +92,6 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(ticketRoutes);
   await app.register(contactRoutes);
   await app.register(queueRoutes);
+  await app.register(managementRoutes);
   return app;
 }

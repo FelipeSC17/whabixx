@@ -11,10 +11,12 @@
         </q-tab>
         <q-tab name="CLOSED" no-caps label="Encerrados" />
       </q-tabs>
-      <div class="q-pa-sm">
-        <q-input v-model="search" dense outlined debounce="350" placeholder="Buscar nome ou número" clearable>
+      <div class="q-pa-sm row no-wrap q-gutter-x-sm">
+        <q-input v-model="search" class="col" dense outlined debounce="350" placeholder="Buscar nome ou número" clearable>
           <template #prepend><q-icon name="search" /></template>
         </q-input>
+        <q-select v-if="tags.length" v-model="tagFilter" :options="tagOptions" emit-value map-options clearable dense outlined
+          options-dense style="min-width: 120px" label="Etiqueta" />
       </div>
       <q-scroll-area class="col">
         <div v-if="loadingList" class="q-pa-lg text-center"><q-spinner color="primary" /></div>
@@ -28,6 +30,9 @@
             <q-item-section>
               <q-item-label class="text-weight-bold ellipsis">{{ t.contact.name }}</q-item-label>
               <q-item-label caption lines="1">{{ t.lastMessage || 'Sem mensagens' }}</q-item-label>
+              <q-item-label v-if="t.contact.tags?.length" caption class="row q-gutter-x-xs">
+                <q-badge v-for="tg in t.contact.tags" :key="tg.id" :style="{ background: tg.color }" :label="tg.name" />
+              </q-item-label>
               <q-item-label v-if="t.queue || t.user" caption class="row items-center q-gutter-x-xs">
                 <q-badge v-if="t.queue" :style="{ background: t.queue.color }" :label="t.queue.name" />
                 <span v-if="t.user && tab !== 'PENDING'" class="wb-muted">· {{ t.user.name }}</span>
@@ -58,11 +63,27 @@
               +{{ ticket.contact.number }}<span v-if="ticket.connection"> · {{ ticket.connection.name }}</span>
               <span v-if="ticket.user"> · com {{ ticket.user.name }}</span>
             </div>
+            <div class="row items-center q-gutter-x-xs q-mt-xs">
+              <q-badge v-for="tg in ticket.contact.tags" :key="tg.id" :style="{ background: tg.color }" :label="tg.name" />
+              <q-btn v-if="tags.length" flat dense round size="sm" icon="sell" aria-label="Etiquetas do contato">
+                <q-tooltip>Etiquetas</q-tooltip>
+                <q-menu>
+                  <q-list dense style="min-width: 200px">
+                    <q-item v-for="tg in tags" :key="tg.id" tag="label" clickable>
+                      <q-item-section avatar>
+                        <q-checkbox :model-value="ticket.contact.tags.some((x) => x.id === tg.id)" dense @update:model-value="toggleTag(tg)" />
+                      </q-item-section>
+                      <q-item-section><q-badge :style="{ background: tg.color }" :label="tg.name" /></q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </div>
           </div>
           <q-btn v-if="ticket.status === 'PENDING'" unelevated color="primary" icon="play_arrow" label="Atender" :loading="acting" @click="act('accept')" />
           <template v-if="ticket.status !== 'CLOSED'">
             <q-btn flat round icon="swap_horiz" aria-label="Transferir" @click="openTransfer"><q-tooltip>Transferir</q-tooltip></q-btn>
-            <q-btn flat round icon="check_circle" color="positive" aria-label="Encerrar" @click="closeDialog = true"><q-tooltip>Encerrar</q-tooltip></q-btn>
+            <q-btn flat round icon="check_circle" color="positive" aria-label="Encerrar" @click="openClose"><q-tooltip>Encerrar</q-tooltip></q-btn>
           </template>
           <q-btn v-else unelevated color="primary" icon="replay" label="Reabrir" :loading="acting" @click="act('reopen')" />
         </header>
@@ -127,11 +148,13 @@
       <q-card class="wb-card" style="width: 400px; max-width: 95vw">
         <q-card-section class="text-h6">Encerrar atendimento</q-card-section>
         <q-card-section>
-          <q-input v-model="closeReason" label="Motivo (opcional)" outlined autofocus @keyup.enter="doClose" />
+          <q-select v-model="closeReason" :options="reasonOptions" outlined use-input fill-input hide-selected input-debounce="0"
+            new-value-mode="add-unique" :label="requireReason ? 'Motivo (obrigatório)' : 'Motivo (opcional)'"
+            hint="Escolha da lista ou digite e tecle Enter" @filter="filterReasons" />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat label="Cancelar" v-close-popup />
-          <q-btn color="positive" unelevated label="Encerrar" :loading="acting" @click="doClose" />
+          <q-btn color="positive" unelevated label="Encerrar" :loading="acting" :disable="requireReason && !closeReason" @click="doClose" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -171,7 +194,13 @@ const transfer = ref({ queueId: null, userId: null });
 const queueOptions = ref([]);
 const userOptions = ref([]);
 const closeDialog = ref(false);
-const closeReason = ref('');
+const closeReason = ref(null);
+const tags = ref([]);
+const tagFilter = ref(null);
+const tagOptions = computed(() => tags.value.map((t) => ({ value: t.id, label: t.name })));
+const reasons = ref([]);
+const reasonOptions = ref([]);
+const requireReason = ref(false);
 
 const isManager = computed(() => auth.can('SUPERVISOR'));
 const emptyText = computed(() => ({ PENDING: 'Ninguém aguardando', OPEN: 'Nenhuma conversa em atendimento', CLOSED: 'Nenhum atendimento encerrado' })[tab.value]);
@@ -187,7 +216,7 @@ async function loadList() {
   loadingList.value = true;
   try {
     const [l, c] = await Promise.all([
-      api.get('/tickets', { params: { status: tab.value, search: search.value || undefined } }),
+      api.get('/tickets', { params: { status: tab.value, search: search.value || undefined, tagId: tagFilter.value || undefined } }),
       api.get('/tickets/counts'),
     ]);
     tickets.value = l.data;
@@ -309,10 +338,42 @@ async function doTransfer() {
     if (payload.userId !== auth.user.id && !isManager.value) select(null);
   }
 }
+async function openClose() {
+  closeReason.value = null;
+  closeDialog.value = true;
+  try {
+    const [r, s] = await Promise.all([api.get('/closing-reasons', { params: { active: 'true' } }), api.get('/tenant-settings')]);
+    reasons.value = r.data.map((x) => x.name);
+    reasonOptions.value = reasons.value;
+    requireReason.value = s.data.requireCloseReason;
+  } catch (e) {
+    fail(e);
+  }
+}
+function filterReasons(val, update) {
+  update(() => {
+    const v = val.toLowerCase();
+    reasonOptions.value = reasons.value.filter((r) => r.toLowerCase().includes(v));
+  });
+}
+async function toggleTag(tg) {
+  const c = ticket.value.contact;
+  const has = c.tags.some((x) => x.id === tg.id);
+  const tagIds = has ? c.tags.filter((x) => x.id !== tg.id).map((x) => x.id) : [...c.tags.map((x) => x.id), tg.id];
+  try {
+    onContact((await api.put(`/contacts/${c.id}/tags`, { tagIds })).data);
+  } catch (e) {
+    fail(e);
+  }
+}
+function onContact(contact) {
+  for (const t of tickets.value) if (t.contact.id === contact.id) t.contact = contact;
+  if (ticket.value?.contact.id === contact.id) ticket.value = { ...ticket.value, contact };
+}
 async function doClose() {
   if (await act('close', { reason: closeReason.value || undefined })) {
     closeDialog.value = false;
-    closeReason.value = '';
+    closeReason.value = null;
     $q.notify({ type: 'positive', message: 'Atendimento encerrado' });
   }
 }
@@ -343,6 +404,8 @@ const socket = getSocket();
 onMounted(() => {
   socket.on('ticket:update', onTicket);
   socket.on('message:new', onMessage);
+  socket.on('contact:update', onContact);
+  api.get('/tags').then((r) => (tags.value = r.data)).catch(() => {});
   loadList();
   openTicket(selectedId.value);
   api.get('/quick-replies').then((r) => (quickReplies.value = r.data)).catch(() => {});
@@ -350,9 +413,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   socket.off('ticket:update', onTicket);
   socket.off('message:new', onMessage);
+  socket.off('contact:update', onContact);
 });
 
-watch([tab, search], () => {
+watch([tab, search, tagFilter], () => {
   router.replace({ query: { ...route.query, tab: tab.value } });
   loadList();
 });

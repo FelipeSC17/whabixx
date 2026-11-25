@@ -42,7 +42,7 @@ export async function contactRoutes(app: FastifyInstance) {
         : {}),
     };
     const [items, total] = await Promise.all([
-      prisma.contact.findMany({ where, orderBy: { name: 'asc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+      prisma.contact.findMany({ where, orderBy: { name: 'asc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { tags: true } }),
       prisma.contact.count({ where }),
     ]);
     return { items, total, page: q.page, pageSize: q.pageSize };

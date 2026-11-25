@@ -16,6 +16,11 @@
             <template #prepend><q-icon name="search" /></template>
           </q-input>
         </template>
+        <template #body-cell-tags="p">
+          <q-td :props="p">
+            <q-badge v-for="tg in p.row.tags" :key="tg.id" :style="{ background: tg.color }" :label="tg.name" class="q-mr-xs" />
+          </q-td>
+        </template>
         <template #body-cell-actions="p">
           <q-td :props="p" class="text-right no-wrap">
             <q-btn flat round dense icon="chat" color="primary" aria-label="Conversar" :loading="starting === p.row.id" @click="start(p.row)">
@@ -71,6 +76,7 @@ const columns = [
   { name: 'name', label: 'Nome', field: 'name', align: 'left' },
   { name: 'number', label: 'WhatsApp', field: 'number', format: (v) => `+${v}`, align: 'left' },
   { name: 'email', label: 'E-mail', field: 'email', align: 'left' },
+  { name: 'tags', label: 'Etiquetas', field: 'tags', align: 'left' },
   { name: 'actions', label: '', field: 'id', align: 'right' },
 ];
 const fail = (e) => $q.notify({ type: 'negative', message: errorMessage(e) });

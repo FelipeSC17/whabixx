@@ -7,7 +7,7 @@ export const menu = [
       { path: '/home', label: 'Painel', icon: 'dashboard', page: 'HomePage', stage: 1 },
       { path: '/atendimento', label: 'Atendimentos', icon: 'forum', page: 'TicketsPage', stage: 3 },
       { path: '/contatos', label: 'Contatos', icon: 'contacts', page: 'ContactsPage', stage: 3 },
-      { path: '/painel-atendimentos', label: 'Painel de atendimentos', icon: 'view_quilt', stage: '3.2', role: 'SUPERVISOR' },
+      { path: '/painel-atendimentos', label: 'Painel de atendimentos', icon: 'view_quilt', page: 'LiveDashboardPage', stage: 3, role: 'SUPERVISOR' },
       { path: '/kanban', label: 'Kanban', icon: 'view_kanban', stage: 6 },
       { path: '/tarefas', label: 'Tarefas', icon: 'task_alt', stage: 6 },
       { path: '/agenda', label: 'Agenda', icon: 'event', stage: 6 },
@@ -44,17 +44,17 @@ export const menu = [
     items: [
       { path: '/usuarios', label: 'Usuários', icon: 'group', page: 'UsersPage', stage: 1, role: 'ADMIN' },
       { path: '/filas', label: 'Filas', icon: 'alt_route', page: 'QueuesPage', stage: 3, role: 'ADMIN' },
-      { path: '/equipes', label: 'Equipes', icon: 'groups', stage: '3.2', role: 'ADMIN' },
-      { path: '/etiquetas', label: 'Etiquetas', icon: 'sell', stage: '3.2', role: 'SUPERVISOR' },
+      { path: '/equipes', label: 'Equipes', icon: 'groups', page: 'TeamsPage', stage: 3, role: 'ADMIN' },
+      { path: '/etiquetas', label: 'Etiquetas', icon: 'sell', page: 'TagsPage', stage: 3, role: 'SUPERVISOR' },
       { path: '/mensagens-rapidas', label: 'Respostas rápidas', icon: 'bolt', page: 'QuickRepliesPage', stage: 3 },
-      { path: '/motivoencerramento', label: 'Motivos de encerramento', icon: 'flag', stage: '3.2', role: 'ADMIN' },
+      { path: '/motivoencerramento', label: 'Motivos de encerramento', icon: 'flag', page: 'ClosingReasonsPage', stage: 3, role: 'ADMIN' },
     ],
   },
   {
     title: 'Relatórios',
     items: [
       { path: '/relatorios', label: 'Relatórios', icon: 'insights', stage: 7, role: 'SUPERVISOR' },
-      { path: '/avaliacoes', label: 'Avaliações', icon: 'star_rate', stage: '3.2', role: 'SUPERVISOR' },
+      { path: '/avaliacoes', label: 'Avaliações', icon: 'star_rate', page: 'RatingsPage', stage: 3, role: 'SUPERVISOR' },
     ],
   },
   {

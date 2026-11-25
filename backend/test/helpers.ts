@@ -14,7 +14,7 @@ export async function makeApp(overrides: Record<string, string> = {}): Promise<F
 
 export async function resetDb() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Message", "Ticket", "Contact", "QuickReply", "Queue", "RefreshToken", "Connection", "SystemSetting", "User", "Tenant", "Plan" RESTART IDENTITY CASCADE',
+    'TRUNCATE "Rating", "TenantSetting", "Tag", "ClosingReason", "Team", "Message", "Ticket", "Contact", "QuickReply", "Queue", "RefreshToken", "Connection", "SystemSetting", "User", "Tenant", "Plan" RESTART IDENTITY CASCADE',
   );
 }
 

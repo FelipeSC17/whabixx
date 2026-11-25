@@ -2,10 +2,12 @@ import type { Connection, PrismaClient, Prisma } from '@prisma/client';
 import type { ProviderEvent } from '../providers/types.js';
 import { phoneFromJid } from '../providers/types.js';
 import type { Realtime } from '../realtime.js';
+import type { SendAndStore } from './outbound.js';
+import { getTenantSettings } from './settings.js';
 
 /** Inclusões padrão de um ticket devolvido pela API. */
 export const ticketInclude = {
-  contact: true,
+  contact: { include: { tags: true } },
   user: { select: { id: true, name: true } },
   queue: { select: { id: true, name: true, color: true } },
   connection: { select: { id: true, name: true, provider: true } },
@@ -22,7 +24,12 @@ const preview = (text: string) => (text.length > 120 ? `${text.slice(0, 117)}...
  * Registra uma mensagem que chegou pelo motor: cria/atualiza contato e ticket,
  * evita duplicar e avisa a empresa em tempo real.
  */
-export async function ingestMessage(prisma: PrismaClient, realtime: Realtime, conn: Connection, ev: MessageEvent) {
+export async function ingestMessage(
+  deps: { prisma: PrismaClient; realtime: Realtime; send?: SendAndStore },
+  conn: Connection,
+  ev: MessageEvent,
+) {
+  const { prisma, realtime } = deps;
   if (IGNORED.test(ev.chat)) return null;
   const number = phoneFromJid(ev.chat);
   if (!number || !/^\d{6,20}$/.test(number)) return null;
@@ -45,6 +52,13 @@ export async function ingestMessage(prisma: PrismaClient, realtime: Realtime, co
     where: { contactId: contact.id, status: { in: ['PENDING', 'OPEN'] } },
     orderBy: { id: 'desc' },
   });
+
+  // Resposta de nota (1 a 5) a um pedido de avaliação recente: registra e não abre atendimento.
+  if (!ticket && !ev.fromMe && /^\s*[1-5]\s*$/.test(body)) {
+    const rated = await captureRating(deps, conn, contact.id, contact.number, ev, Number(body.trim()));
+    if (rated) return rated;
+  }
+
   if (!ticket) {
     ticket = await prisma.ticket.create({ data: { tenantId: conn.tenantId, contactId: contact.id, connectionId: conn.id } });
   }
@@ -73,5 +87,40 @@ export async function ingestMessage(prisma: PrismaClient, realtime: Realtime, co
 
   realtime.toTenant(conn.tenantId, 'message:new', { ticketId: ticket.id, message });
   realtime.toTenant(conn.tenantId, 'ticket:update', updated);
+  return message;
+}
+
+
+const RATING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+async function captureRating(
+  deps: { prisma: PrismaClient; realtime: Realtime; send?: SendAndStore },
+  conn: Connection,
+  contactId: number,
+  number: string,
+  ev: MessageEvent,
+  score: number,
+) {
+  const { prisma, realtime } = deps;
+  const ticket = await prisma.ticket.findFirst({
+    where: {
+      contactId,
+      status: 'CLOSED',
+      rating: null,
+      ratingRequestedAt: { gte: new Date(Date.now() - RATING_WINDOW_MS) },
+    },
+    orderBy: { ratingRequestedAt: 'desc' },
+  });
+  if (!ticket) return null;
+  await prisma.rating.create({ data: { tenantId: ticket.tenantId, ticketId: ticket.id, userId: ticket.userId, score } });
+  const message = await prisma.message.create({
+    data: { tenantId: ticket.tenantId, ticketId: ticket.id, externalId: ev.id, fromMe: false, body: String(score), senderName: ev.senderName ?? null },
+  });
+  realtime.toTenant(ticket.tenantId, 'message:new', { ticketId: ticket.id, message });
+  realtime.toTenant(ticket.tenantId, 'rating:new', { ticketId: ticket.id, score });
+  if (deps.send) {
+    const settings = await getTenantSettings(prisma, ticket.tenantId);
+    await deps.send(conn, { ticketId: ticket.id, number, body: settings.ratingThanks, senderName: 'Sistema' }).catch(() => null);
+  }
   return message;
 }
