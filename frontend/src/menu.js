@@ -1,0 +1,77 @@
+// Mapa único das telas do Whabixx: menu lateral + rotas.
+// `stage` = etapa do ROADMAP em que a tela fica pronta. Telas com `page` já existem.
+export const menu = [
+  {
+    title: 'Principal',
+    items: [
+      { path: '/home', label: 'Painel', icon: 'dashboard', page: 'HomePage', stage: 1 },
+      { path: '/atendimento', label: 'Atendimentos', icon: 'forum', stage: 3 },
+      { path: '/contatos', label: 'Contatos', icon: 'contacts', stage: 3 },
+      { path: '/painel-atendimentos', label: 'Painel de atendimentos', icon: 'view_quilt', stage: 3, role: 'SUPERVISOR' },
+      { path: '/kanban', label: 'Kanban', icon: 'view_kanban', stage: 6 },
+      { path: '/tarefas', label: 'Tarefas', icon: 'task_alt', stage: 6 },
+      { path: '/agenda', label: 'Agenda', icon: 'event', stage: 6 },
+    ],
+  },
+  {
+    title: 'Canais',
+    items: [
+      { path: '/sessoes', label: 'Conexões', icon: 'smartphone', stage: 2, role: 'ADMIN' },
+      { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 2, role: 'ADMIN' },
+    ],
+  },
+  {
+    title: 'Automação',
+    items: [
+      { path: '/chatbot', label: 'Chatbots', icon: 'smart_toy', stage: 4, role: 'ADMIN' },
+      { path: '/automacao-regras', label: 'Regras de automação', icon: 'rule', stage: 4, role: 'ADMIN' },
+      { path: '/horario-atendimento', label: 'Horário de atendimento', icon: 'schedule', stage: 4, role: 'ADMIN' },
+      { path: '/distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', stage: 4, role: 'ADMIN' },
+      { path: '/baseconhecimento', label: 'Base de conhecimento', icon: 'menu_book', stage: 4, role: 'ADMIN' },
+    ],
+  },
+  {
+    title: 'Marketing',
+    items: [
+      { path: '/campanhas', label: 'Campanhas', icon: 'campaign', stage: 5, role: 'SUPERVISOR' },
+      { path: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', stage: 5 },
+      { path: '/followup', label: 'Follow-up', icon: 'replay', stage: 5, role: 'SUPERVISOR' },
+      { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', stage: 9, role: 'SUPERVISOR' },
+    ],
+  },
+  {
+    title: 'Cadastros',
+    items: [
+      { path: '/usuarios', label: 'Usuários', icon: 'group', page: 'UsersPage', stage: 1, role: 'ADMIN' },
+      { path: '/filas', label: 'Filas', icon: 'alt_route', stage: 3, role: 'ADMIN' },
+      { path: '/equipes', label: 'Equipes', icon: 'groups', stage: 3, role: 'ADMIN' },
+      { path: '/etiquetas', label: 'Etiquetas', icon: 'sell', stage: 3, role: 'SUPERVISOR' },
+      { path: '/mensagens-rapidas', label: 'Respostas rápidas', icon: 'bolt', stage: 3 },
+      { path: '/motivoencerramento', label: 'Motivos de encerramento', icon: 'flag', stage: 3, role: 'ADMIN' },
+    ],
+  },
+  {
+    title: 'Relatórios',
+    items: [
+      { path: '/relatorios', label: 'Relatórios', icon: 'insights', stage: 7, role: 'SUPERVISOR' },
+      { path: '/avaliacoes', label: 'Avaliações', icon: 'star_rate', stage: 3, role: 'SUPERVISOR' },
+    ],
+  },
+  {
+    title: 'Empresa',
+    items: [
+      { path: '/configuracoes', label: 'Configurações', icon: 'settings', stage: 4, role: 'ADMIN' },
+      { path: '/financeiro', label: 'Financeiro', icon: 'payments', stage: 8, role: 'ADMIN' },
+    ],
+  },
+  {
+    title: 'Painel SaaS',
+    role: 'SUPER',
+    items: [
+      { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },
+      { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER' },
+    ],
+  },
+];
+
+export const allItems = menu.flatMap((s) => s.items.map((i) => ({ ...i, role: i.role || s.role })));

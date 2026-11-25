@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER // administrador do SaaS (dono da plataforma)
+  ADMIN // administrador da empresa
+  SUPERVISOR
+  AGENT // atendente
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+model Plan {
+  id             Int      @id @default(autoincrement())
+  name           String
+  maxUsers       Int
+  maxConnections Int
+  priceCents     Int      @default(0)
+  isPublic       Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  features       Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  tenants        Tenant[]
+}
+
+model Tenant {
+  id        Int          @id @default(autoincrement())
+  name      String
+  status    TenantStatus @default(ACTIVE)
+  planId    Int
+  plan      Plan         @relation(fields: [planId], references: [id])
+  dueDate   DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  users     User[]
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(AGENT)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+
+  @@index([tenantId])
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
