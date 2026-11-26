@@ -29,8 +29,8 @@
       <q-separator />
       <q-card-section class="row q-col-gutter-sm">
         <div v-for="s in p.stages" :key="s.id" class="col-6 col-sm-4 col-md-2">
-          <div class="stage" :style="{ borderLeftColor: s.color }">
-            <div class="text-caption ellipsis text-weight-medium">{{ s.name }}</div>
+          <div class="stage">
+            <div class="text-caption ellipsis text-weight-medium row items-center no-wrap"><span class="dot q-mr-xs" :style="{ background: s.color }" aria-hidden="true" />{{ s.name }}</div>
             <div class="text-subtitle2">{{ s.dealCount }} <span class="text-caption wb-muted">{{ s.dealCount === 1 ? 'cartão' : 'cartões' }}</span></div>
             <div class="text-caption wb-muted">{{ money(s.dealValue) }}</div>
           </div>
@@ -154,6 +154,7 @@ onMounted(load);
 
 <style scoped>
 .kpi { min-width: 120px; }
-.stage { border-left: 4px solid; background: #f7f5fd; border-radius: 8px; padding: 6px 10px; }
+.stage { background: #f7f5fd; border-radius: 8px; padding: 6px 10px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .swatch { width: 34px; height: 34px; border: none; background: none; padding: 0; cursor: pointer; }
 </style>

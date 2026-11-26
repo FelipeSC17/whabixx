@@ -31,7 +31,8 @@
         @dragleave="overStage === st.id && (overStage = null)"
         @drop.prevent="dropOn(st, null)"
       >
-        <div class="col-head row items-center no-wrap" :style="{ borderTopColor: st.color }">
+        <div class="col-head row items-center no-wrap">
+          <span class="dot q-mr-sm" :style="{ background: st.color }" aria-hidden="true" />
           <div class="col ellipsis text-weight-bold">
             {{ st.name }}
             <q-icon v-if="st.kind === 'WON'" name="emoji_events" color="positive" size="16px" />
@@ -304,7 +305,8 @@ onBeforeUnmount(() => {
 .board > * { margin-left: 0; margin-right: 16px; }
 .column-wrap { width: 280px; min-width: 280px; background: #f4f2fb; border-radius: 14px; max-height: 100%; transition: background 0.15s; }
 .column-wrap.drop-target { background: #e9e3ff; }
-.col-head { padding: 10px 10px 2px; border-top: 4px solid; border-radius: 14px 14px 0 0; }
+.col-head { padding: 12px 10px 2px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .cards { min-height: 60px; }
 .deal { border-radius: 10px; background: #fff; transition: box-shadow 0.15s, opacity 0.15s; }
 .deal:hover, .deal:focus-visible { box-shadow: 0 2px 10px rgba(80, 60, 160, 0.14); outline: none; }
