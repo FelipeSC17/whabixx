@@ -11,6 +11,8 @@ const schema = z.object({
   APP_ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/i, 'APP_ENCRYPTION_KEY: 64 caracteres hexadecimais'),
   /** Endereço do backend visto pelos motores (WuzAPI/Evolution) para enviar webhooks. */
   PUBLIC_API_URL: z.string().url().default('http://localhost:3100'),
+  /** Só para testes: troca o endereço da API do Asaas. */
+  ASAAS_BASE_URL: z.string().url().optional(),
   SIGNUP_ENABLED: z
     .string()
     .default('true')

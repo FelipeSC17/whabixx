@@ -109,3 +109,29 @@ export function fakeEvolution(apikey = 'EVOKEY') {
     return { status: 404, body: { error: 'not found' } };
   }, {});
 }
+
+/** Imita a API v3 do Asaas: clientes e cobranças. */
+export function fakeAsaas(apiKey = 'ASAAS_TEST_KEY') {
+  return serve((req, st) => {
+    if (req.headers.access_token !== apiKey) return { status: 401, body: { errors: [{ description: 'Chave inválida' }] } };
+    const customers: any[] = (st.customers ||= []);
+    const payments: any[] = (st.payments ||= []);
+    if (req.method === 'GET' && req.path.startsWith('/customers')) {
+      const ref = new URL(req.path, 'http://x').searchParams.get('externalReference');
+      return { body: { data: customers.filter((c) => c.externalReference === ref) } };
+    }
+    if (req.method === 'POST' && req.path === '/customers') {
+      const c = { id: 'cus_' + (customers.length + 1), ...req.body };
+      customers.push(c);
+      return { body: c };
+    }
+    if (req.method === 'POST' && req.path === '/payments') {
+      if (st.failPayments) return { status: 400, body: { errors: [{ description: 'Cliente sem CPF' }] } };
+      const p = { id: 'pay_' + (payments.length + 1), invoiceUrl: 'https://sandbox.asaas.com/i/' + (payments.length + 1), ...req.body };
+      payments.push(p);
+      return { body: p };
+    }
+    if (req.method === 'DELETE' && req.path.startsWith('/payments/')) return { body: { deleted: true } };
+    return { status: 404, body: { errors: [{ description: 'não encontrado' }] } };
+  }, {});
+}

@@ -26,6 +26,9 @@ model Plan {
   maxUsers       Int
   maxConnections Int
   priceCents     Int      @default(0)
+  /// Dias grátis para empresas novas neste plano.
+  trialDays      Int      @default(7)
+  description    String?
   isPublic       Boolean  @default(false)
   isActive       Boolean  @default(true)
   features       Json     @default("{}")
@@ -41,6 +44,17 @@ model Tenant {
   planId            Int
   plan              Plan               @relation(fields: [planId], references: [id])
   dueDate           DateTime?
+  /// BILLING = bloqueada por falta de pagamento (o admin ainda entra para pagar); MANUAL = bloqueio do suporte.
+  blockedReason     String?
+  /// CPF ou CNPJ (só dígitos) e e-mail para cobrança.
+  document          String?
+  billingEmail      String?
+  /// Código de indicação desta empresa (programa de afiliados).
+  referralCode      String?            @unique
+  /// Quem indicou esta empresa.
+  referredById      Int?
+  invoices          Invoice[]
+  waLinks           WaLink[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   users             User[]
@@ -640,4 +654,102 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([tenantId, action, createdAt])
+}
+
+// ---------------- Etapa 8: cobrança, marca, comunicados, ajuda, afiliados ----------------
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  CANCELED
+}
+
+model Invoice {
+  id           Int                  @id @default(autoincrement())
+  tenantId     Int
+  tenant       Tenant               @relation(fields: [tenantId], references: [id])
+  planId       Int?
+  description  String
+  amountCents  Int
+  dueDate      DateTime
+  status       InvoiceStatus        @default(PENDING)
+  paidAt       DateTime?
+  /// pix_manual | asaas | manual
+  method       String?
+  gateway      String?
+  externalId   String?
+  paymentUrl   String?
+  /// Cliente avisou que pagou o Pix (aguarda conferência).
+  notifiedAt   DateTime?
+  gatewayError String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  commission   AffiliateCommission?
+
+  @@index([tenantId, status, dueDate])
+  @@index([status, dueDate])
+}
+
+model AffiliateCommission {
+  id                Int       @id @default(autoincrement())
+  affiliateTenantId Int
+  referredTenantId  Int
+  invoiceId         Int       @unique
+  invoice           Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amountCents       Int
+  /// PENDING | PAID
+  status            String    @default("PENDING")
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([affiliateTenantId, status])
+}
+
+model Announcement {
+  id        Int                @id @default(autoincrement())
+  title     String
+  body      String
+  /// info | warning | success
+  level     String             @default("info")
+  /// all | admins
+  audience  String             @default("all")
+  startsAt  DateTime           @default(now())
+  endsAt    DateTime?
+  active    Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  reads     AnnouncementRead[]
+}
+
+model AnnouncementRead {
+  announcementId Int
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         Int
+  readAt         DateTime     @default(now())
+
+  @@id([announcementId, userId])
+}
+
+model HelpArticle {
+  id        Int      @id @default(autoincrement())
+  category  String
+  title     String
+  body      String
+  videoUrl  String?
+  position  Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Link curto para abrir conversa no WhatsApp com mensagem pronta.
+model WaLink {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  slug      String   @unique
+  title     String
+  number    String
+  message   String?
+  clicks    Int      @default(0)
+  createdAt DateTime @default(now())
 }

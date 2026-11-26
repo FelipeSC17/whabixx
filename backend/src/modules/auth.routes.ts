@@ -13,6 +13,9 @@ const signupBody = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().email().toLowerCase(),
   password: z.string().min(8).max(200),
+  planId: z.number().int().positive().optional(),
+  /** Código de indicação (programa de afiliados). */
+  ref: z.string().trim().max(40).optional(),
 });
 
 const INVALID = 'E-mail ou senha inválidos';
@@ -37,7 +40,9 @@ export async function authRoutes(app: FastifyInstance) {
   async function assertCanLogin(userId: number) {
     const user = await prisma.user.findUnique({ where: { id: userId }, include: { tenant: true } });
     if (!user || !user.isActive) throw unauthorized(INVALID);
-    if (user.tenant.status !== 'ACTIVE' && user.role !== 'SUPER') {
+    // Bloqueio por falta de pagamento: o admin ainda entra, mas só consegue usar o Financeiro.
+    const billingLock = user.tenant.status === 'BLOCKED' && user.tenant.blockedReason === 'BILLING' && user.role === 'ADMIN';
+    if (user.tenant.status !== 'ACTIVE' && user.role !== 'SUPER' && !billingLock) {
       throw new AppError(403, 'TENANT_BLOCKED', 'Empresa bloqueada ou inativa. Fale com o suporte.');
     }
   }
@@ -74,7 +79,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post('/auth/signup', { config: limit(5) }, async (req, reply) => {
     if (!config.SIGNUP_ENABLED) throw forbidden('Cadastro desativado');
     const body = signupBody.parse(req.body);
-    const plan = await prisma.plan.findFirst({ where: { isPublic: true, isActive: true }, orderBy: { priceCents: 'asc' } });
+    const plan = await prisma.plan.findFirst({ where: { isPublic: true, isActive: true, ...(body.planId ? { id: body.planId } : {}) }, orderBy: { priceCents: 'asc' } });
     if (!plan) throw new AppError(503, 'NO_PUBLIC_PLAN', 'Nenhum plano disponível para cadastro');
     if (await prisma.user.findUnique({ where: { email: body.email } })) {
       throw new AppError(409, 'EMAIL_IN_USE', 'Este e-mail já está cadastrado');
@@ -84,6 +89,9 @@ export async function authRoutes(app: FastifyInstance) {
       data: {
         name: body.companyName,
         planId: plan.id,
+        // Teste grátis: o primeiro vencimento fica no fim do período de teste.
+        dueDate: plan.priceCents > 0 ? new Date(Date.now() + plan.trialDays * 86400000) : null,
+        referredById: body.ref ? (await prisma.tenant.findUnique({ where: { referralCode: body.ref.toUpperCase() }, select: { id: true } }))?.id ?? null : null,
         users: { create: { name: body.name, email: body.email, passwordHash, role: 'ADMIN' } },
       },
       include: { users: true },

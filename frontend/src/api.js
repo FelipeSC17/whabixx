@@ -21,6 +21,8 @@ let refreshing = null;
 api.interceptors.response.use(
   (r) => r,
   async (error) => {
+    // Empresa com acesso suspenso por falta de pagamento: leva ao Financeiro.
+    if (error.response?.status === 402 && !window.location.hash.startsWith('#/financeiro')) window.location.hash = '#/financeiro';
     const original = error.config;
     const s = sessionStore.get();
     const isAuthCall = original?.url?.startsWith('/auth/');

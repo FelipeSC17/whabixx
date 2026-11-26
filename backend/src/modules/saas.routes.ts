@@ -3,12 +3,15 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { atLeast, authenticate } from '../auth/guards.js';
 import { AppError, notFound } from '../errors.js';
+import { invalidateTenantCache } from '../auth/guards.js';
 
 const planBody = z.object({
   name: z.string().trim().min(2).max(80),
   maxUsers: z.number().int().min(1),
   maxConnections: z.number().int().min(0),
   priceCents: z.number().int().min(0).default(0),
+  trialDays: z.number().int().min(0).max(90).default(7),
+  description: z.string().trim().max(300).nullable().optional(),
   isPublic: z.boolean().default(false),
   isActive: z.boolean().default(true),
   features: z.record(z.string(), z.unknown()).default({}),
@@ -95,7 +98,13 @@ export async function saasRoutes(app: FastifyInstance) {
       const data = tenantUpdate.parse(req.body);
       if (!(await prisma.tenant.findUnique({ where: { id } }))) throw notFound('Empresa');
       if (data.planId && !(await prisma.plan.findUnique({ where: { id: data.planId } }))) throw notFound('Plano');
-      const tenant = await prisma.tenant.update({ where: { id }, data, include: { plan: true } });
+      const tenant = await prisma.tenant.update({
+        where: { id },
+        // Mudança manual de situação pelo suporte: bloqueio é MANUAL; reativar limpa o motivo.
+        data: { ...data, ...(data.status ? { blockedReason: data.status === 'ACTIVE' ? null : 'MANUAL' } : {}) },
+        include: { plan: true },
+      });
+      invalidateTenantCache(id);
       if (data.status && data.status !== 'ACTIVE') {
         await prisma.refreshToken.updateMany({
           where: { user: { tenantId: id }, revokedAt: null },

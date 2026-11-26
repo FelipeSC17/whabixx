@@ -34,7 +34,11 @@
               <q-input v-model.number="form.maxUsers" type="number" min="1" label="Usuários" outlined class="col-6" />
               <q-input v-model.number="form.maxConnections" type="number" min="0" label="Conexões" outlined class="col-6" />
             </div>
-            <q-input v-model.number="form.price" type="number" min="0" step="0.01" label="Preço mensal (R$)" outlined />
+            <div class="row q-col-gutter-sm">
+              <q-input v-model.number="form.price" type="number" min="0" step="0.01" label="Preço mensal (R$)" outlined class="col-6" />
+              <q-input v-model.number="form.trialDays" type="number" min="0" max="90" label="Dias grátis (teste)" outlined class="col-6" />
+            </div>
+            <q-input v-model="form.description" label="Descrição (aparece na escolha de plano)" outlined />
             <q-toggle v-model="form.isPublic" label="Disponível no cadastro (público)" />
             <q-toggle v-model="form.isActive" label="Plano ativo" />
           </q-card-section>
@@ -84,15 +88,15 @@ async function load() {
 function openForm(p) {
   form.value = p
     ? { ...p, price: p.priceCents / 100 }
-    : { name: '', maxUsers: 3, maxConnections: 1, price: 0, isPublic: false, isActive: true };
+    : { name: '', maxUsers: 3, maxConnections: 1, price: 0, trialDays: 7, description: '', isPublic: false, isActive: true };
   dialog.value = true;
 }
 
 async function save() {
   saving.value = true;
   try {
-    const { id, name, maxUsers, maxConnections, price, isPublic, isActive } = form.value;
-    const payload = { name, maxUsers, maxConnections, priceCents: Math.round((price || 0) * 100), isPublic, isActive };
+    const { id, name, maxUsers, maxConnections, price, trialDays, description, isPublic, isActive } = form.value;
+    const payload = { name, maxUsers, maxConnections, priceCents: Math.round((price || 0) * 100), trialDays: Number(trialDays) || 0, description: description || null, isPublic, isActive };
     if (id) await api.put(`/plans/${id}`, payload);
     else await api.post('/plans', payload);
     dialog.value = false;

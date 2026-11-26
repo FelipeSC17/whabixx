@@ -4,6 +4,7 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { prisma } from '../src/db.js';
 import type { Role } from '@prisma/client';
+import { invalidateTenantCache } from '../src/auth/guards.js';
 
 export async function makeApp(overrides: Record<string, string> = {}): Promise<FastifyInstance> {
   const config = loadConfig({ ...process.env, ...overrides });
@@ -13,8 +14,9 @@ export async function makeApp(overrides: Record<string, string> = {}): Promise<F
 }
 
 export async function resetDb() {
+  invalidateTenantCache();
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "AuditLog", "AssignmentLog", "Appointment", "BookingPage", "Task", "Deal", "PipelineStage", "Pipeline", "CampaignContact", "Campaign", "ScheduledMessage", "AutomationLog", "AutomationRule", "KnowledgeArticle", "ChatFlow", "Rating", "TenantSetting", "Tag", "ClosingReason", "Team", "Message", "Ticket", "Contact", "QuickReply", "Queue", "RefreshToken", "Connection", "SystemSetting", "User", "Tenant", "Plan" RESTART IDENTITY CASCADE',
+    'TRUNCATE "AffiliateCommission", "Invoice", "AnnouncementRead", "Announcement", "HelpArticle", "WaLink", "AuditLog", "AssignmentLog", "Appointment", "BookingPage", "Task", "Deal", "PipelineStage", "Pipeline", "CampaignContact", "Campaign", "ScheduledMessage", "AutomationLog", "AutomationRule", "KnowledgeArticle", "ChatFlow", "Rating", "TenantSetting", "Tag", "ClosingReason", "Team", "Message", "Ticket", "Contact", "QuickReply", "Queue", "RefreshToken", "Connection", "SystemSetting", "User", "Tenant", "Plan" RESTART IDENTITY CASCADE',
   );
 }
 

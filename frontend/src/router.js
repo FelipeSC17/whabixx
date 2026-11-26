@@ -18,6 +18,9 @@ export const router = createRouter({
     { path: '/login', component: page('LoginPage'), meta: { public: true } },
     { path: '/signup', component: page('SignupPage'), meta: { public: true } },
     { path: '/agendar/:slug', component: page('PublicBookingPage'), meta: { public: true } },
+    { path: '/indicacao/:code', component: page('ReferralPage'), meta: { public: true } },
+    { path: '/termos', component: page('LegalPage'), props: { kind: 'terms' }, meta: { public: true } },
+    { path: '/privacidade', component: page('LegalPage'), props: { kind: 'privacy' }, meta: { public: true } },
     {
       path: '/',
       component: () => import('./layouts/MainLayout.vue'),

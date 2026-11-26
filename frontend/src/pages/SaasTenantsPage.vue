@@ -21,6 +21,7 @@
         </template>
         <template #body-cell-actions="p">
           <q-td :props="p" class="text-right">
+            <q-btn flat round dense icon="receipt_long" aria-label="Gerar fatura agora" @click="generateInvoice(p.row)"><q-tooltip>Gerar fatura agora</q-tooltip></q-btn>
             <q-btn flat round dense icon="edit" aria-label="Editar" @click="openForm(p.row)" />
           </q-td>
         </template>
@@ -119,6 +120,17 @@ async function save() {
   } finally {
     saving.value = false;
   }
+}
+
+function generateInvoice(t) {
+  $q.dialog({ title: 'Gerar fatura', message: `Gerar agora a fatura do próximo vencimento de ${t.name}?`, cancel: true }).onOk(async () => {
+    try {
+      await api.post(`/saas/tenants/${t.id}/invoices`);
+      $q.notify({ type: 'positive', message: 'Fatura gerada. Veja em Financeiro da plataforma.' });
+    } catch (e) {
+      $q.notify({ type: 'negative', message: errorMessage(e) });
+    }
+  });
 }
 
 onMounted(load);

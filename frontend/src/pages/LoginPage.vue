@@ -2,9 +2,10 @@
   <div class="auth-wrap row items-center justify-center">
     <q-card class="wb-card auth-card">
       <q-card-section class="text-center q-pt-lg">
-        <q-avatar color="primary" text-color="white" size="56px" class="text-h5 text-weight-bold">W</q-avatar>
-        <h1 class="text-h5 text-weight-bold q-mt-md q-mb-xs">Entrar no Whabixx</h1>
-        <div class="wb-muted">Atendimento inteligente para sua empresa</div>
+        <img v-if="brand.logo" :src="brand.logo" :alt="brand.appName" class="logo" />
+        <q-avatar v-else color="primary" text-color="white" size="56px" class="text-h5 text-weight-bold">{{ brand.initial }}</q-avatar>
+        <h1 class="text-h5 text-weight-bold q-mt-md q-mb-xs">Entrar no {{ brand.appName }}</h1>
+        <div class="wb-muted">{{ brand.tagline }}</div>
       </q-card-section>
       <q-form class="q-pa-lg q-gutter-md" @submit="submit">
         <q-input v-model="email" type="email" label="E-mail" outlined autocomplete="username" autofocus
@@ -21,6 +22,9 @@
         <div class="text-center">
           Ainda não tem conta? <router-link to="/signup">Criar conta</router-link>
         </div>
+        <div class="text-caption text-center wb-muted">
+          <router-link to="/termos">Termos de uso</router-link> · <router-link to="/privacidade">Privacidade</router-link>
+        </div>
       </q-form>
     </q-card>
   </div>
@@ -30,9 +34,12 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuth } from '@/stores/auth';
+import { useBranding } from '@/stores/branding';
 import { errorMessage } from '@/api';
 
 const auth = useAuth();
+const brand = useBranding();
+brand.load();
 const router = useRouter();
 const route = useRoute();
 const email = ref('');
@@ -58,4 +65,5 @@ async function submit() {
 <style scoped>
 .auth-wrap { min-height: 100vh; padding: 16px; background: linear-gradient(135deg, #efeafe, #e6f6f3); }
 .auth-card { width: 100%; max-width: 420px; }
+.logo { max-height: 56px; max-width: 220px; }
 </style>

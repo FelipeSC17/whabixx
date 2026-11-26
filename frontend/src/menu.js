@@ -27,6 +27,8 @@ export const menu = [
     items: [
       { path: '/sessoes', label: 'Conexões', icon: 'smartphone', page: 'ConnectionsPage', stage: 2, role: 'SUPERVISOR' },
       { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 3, role: 'ADMIN' },
+      { path: '/sms/creditos', label: 'Créditos de SMS', icon: 'sms', stage: 9, role: 'ADMIN' },
+      { path: '/sms/historico', label: 'Histórico de SMS', icon: 'textsms', stage: 9, role: 'SUPERVISOR' },
     ],
   },
   {
@@ -46,6 +48,7 @@ export const menu = [
       { path: '/campanhas', label: 'Campanhas', icon: 'campaign', page: 'CampaignsPage', stage: 5, role: 'SUPERVISOR' },
       { path: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', page: 'ScheduledPage', stage: 5 },
       { path: '/followup', label: 'Follow-up', icon: 'replay', page: 'FollowUpPage', stage: 5, role: 'SUPERVISOR' },
+      { path: '/link', label: 'Links de WhatsApp', icon: 'add_link', page: 'WaLinksPage', stage: 8, role: 'SUPERVISOR' },
       { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', stage: 9, role: 'SUPERVISOR' },
     ],
   },
@@ -75,7 +78,9 @@ export const menu = [
     title: 'Empresa',
     items: [
       { path: '/configuracoes', label: 'Configurações', icon: 'settings', page: 'SettingsHubPage', stage: 4, role: 'ADMIN' },
-      { path: '/financeiro', label: 'Financeiro', icon: 'payments', stage: 8, role: 'ADMIN' },
+      { path: '/financeiro', label: 'Financeiro', icon: 'payments', page: 'FinancePage', stage: 8, role: 'ADMIN', hideForSuper: true },
+      { path: '/afiliado', label: 'Indique e ganhe', icon: 'handshake', page: 'AffiliatePage', stage: 8, role: 'ADMIN', hideForSuper: true },
+      { path: '/ajuda', label: 'Ajuda', icon: 'help_outline', page: 'HelpPage', stage: 8 },
     ],
   },
   {
@@ -85,6 +90,12 @@ export const menu = [
       { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },
       { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER' },
       { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', stage: 2, role: 'SUPER' },
+      { path: '/saas/financeiro', label: 'Financeiro da plataforma', icon: 'account_balance', page: 'SaasFinancePage', stage: 8, role: 'SUPER' },
+      { path: '/pixkey', label: 'Recebimentos', icon: 'pix', page: 'BillingSettingsPage', stage: 8, role: 'SUPER' },
+      { path: '/saas/afiliados', label: 'Afiliados', icon: 'handshake', page: 'SaasAffiliatesPage', stage: 8, role: 'SUPER' },
+      { path: '/saas/marca', label: 'Marca', icon: 'palette', page: 'BrandingPage', stage: 8, role: 'SUPER' },
+      { path: '/saas/comunicados', label: 'Comunicados', icon: 'campaign', page: 'AnnouncementsAdminPage', stage: 8, role: 'SUPER' },
+      { path: '/saas/ajuda', label: 'Artigos de ajuda', icon: 'menu_book', page: 'HelpAdminPage', stage: 8, role: 'SUPER' },
     ],
   },
 ];

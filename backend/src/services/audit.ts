@@ -18,6 +18,7 @@ const ENTITIES: Record<string, { label: string; model?: string; field?: string }
   tasks: { label: 'Tarefa', model: 'task', field: 'title' },
   teams: { label: 'Equipe', model: 'team', field: 'name' },
   users: { label: 'Usuário', model: 'user', field: 'name' },
+  'wa-links': { label: 'Link de WhatsApp', model: 'waLink', field: 'title' },
   'tenant-settings': { label: 'Configurações da empresa' },
 };
 
