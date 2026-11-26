@@ -57,6 +57,8 @@ model Tenant {
   chatFlows         ChatFlow[]
   automationRules   AutomationRule[]
   knowledgeArticles KnowledgeArticle[]
+  scheduledMessages ScheduledMessage[]
+  campaigns         Campaign[]
 }
 
 enum ConnectionProvider {
@@ -139,18 +141,20 @@ model RefreshToken {
 // ======================= Etapa 3: atendimento =======================
 
 model Contact {
-  id        Int      @id @default(autoincrement())
-  tenantId  Int
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  name      String
+  id                Int                @id @default(autoincrement())
+  tenantId          Int
+  tenant            Tenant             @relation(fields: [tenantId], references: [id])
+  name              String
   /// Só dígitos, com DDI (ex.: 5511999990000).
-  number    String
-  email     String?
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  tickets   Ticket[]
-  tags      Tag[]
+  number            String
+  email             String?
+  notes             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  tickets           Ticket[]
+  tags              Tag[]
+  scheduledMessages ScheduledMessage[]
+  campaignContacts  CampaignContact[]
 
   @@unique([tenantId, number])
   @@index([tenantId, name])
@@ -196,6 +200,8 @@ model Ticket {
   closeReason          String?
   /// Quando o pedido de avaliação foi enviado ao cliente.
   ratingRequestedAt    DateTime?
+  /// Quando o follow-up automático foi enviado nesta conversa.
+  followUpSentAt       DateTime?
   /// Chatbot conduzindo a conversa (até transferir para humano).
   botFlowId            Int?
   botNodeId            String?
@@ -367,4 +373,78 @@ model KnowledgeArticle {
   updatedAt DateTime @updatedAt
 
   @@index([tenantId])
+}
+
+// ======================= Etapa 5: envios programados =======================
+
+enum SendStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELED
+}
+
+/// Mensagem marcada para sair numa data/hora.
+model ScheduledMessage {
+  id           Int        @id @default(autoincrement())
+  tenantId     Int
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+  contactId    Int
+  contact      Contact    @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  connectionId Int?
+  body         String
+  sendAt       DateTime
+  status       SendStatus @default(PENDING)
+  error        String?
+  sentAt       DateTime?
+  createdById  Int?
+  createdAt    DateTime   @default(now())
+
+  @@index([status, sendAt])
+  @@index([tenantId, sendAt])
+}
+
+enum CampaignStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  DONE
+  CANCELED
+}
+
+model Campaign {
+  id           Int               @id @default(autoincrement())
+  tenantId     Int
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+  name         String
+  connectionId Int
+  /// Pode usar {{nome}} e {{primeiro_nome}}.
+  message      String
+  status       CampaignStatus    @default(DRAFT)
+  /// Quando começar (null = assim que iniciar).
+  startAt      DateTime?
+  /// Intervalo aleatório entre envios (segundos), para reduzir risco de bloqueio.
+  delayMinSec  Int               @default(20)
+  delayMaxSec  Int               @default(60)
+  nextSendAt   DateTime?
+  createdById  Int?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  contacts     CampaignContact[]
+
+  @@index([status, nextSendAt])
+}
+
+model CampaignContact {
+  id         Int        @id @default(autoincrement())
+  campaignId Int
+  campaign   Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId  Int
+  contact    Contact    @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status     SendStatus @default(PENDING)
+  error      String?
+  sentAt     DateTime?
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId, status])
 }

@@ -28,6 +28,8 @@ export const settingDefaults = {
   autoAssign: 'off' as AutoAssign,
   /** Botão "Sugerir resposta" com IA no chat. */
   aiSuggestEnabled: false,
+  /** Lembrete automático quando o cliente para de responder. */
+  followUp: { enabled: false, afterMinutes: 120, message: 'Olá! Ainda posso te ajudar com algo? 🙂' },
   /** Uso interno do rodízio: último atendente que recebeu uma conversa. */
   lastAssignedUserId: 0,
 };
