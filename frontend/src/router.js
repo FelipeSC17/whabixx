@@ -16,6 +16,7 @@ export const router = createRouter({
   routes: [
     { path: '/login', component: page('LoginPage'), meta: { public: true } },
     { path: '/signup', component: page('SignupPage'), meta: { public: true } },
+    { path: '/agendar/:slug', component: page('PublicBookingPage'), meta: { public: true } },
     {
       path: '/',
       component: () => import('./layouts/MainLayout.vue'),

@@ -20,6 +20,8 @@ import { flowRoutes } from './modules/flows.routes.js';
 import { ruleRoutes } from './modules/rules.routes.js';
 import { knowledgeRoutes } from './modules/knowledge.routes.js';
 import { campaignRoutes } from './modules/campaigns.routes.js';
+import { crmRoutes } from './modules/crm.routes.js';
+import { agendaRoutes, publicBookingRoutes } from './modules/agenda.routes.js';
 import { makeAiClient, type AiClient } from './services/ai.js';
 import { noopRealtime, type Realtime } from './realtime.js';
 import { makeCipher, type Cipher } from './crypto.js';
@@ -105,5 +107,8 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(ruleRoutes);
   await app.register(knowledgeRoutes);
   await app.register(campaignRoutes);
+  await app.register(crmRoutes);
+  await app.register(agendaRoutes);
+  await app.register(publicBookingRoutes);
   return app;
 }

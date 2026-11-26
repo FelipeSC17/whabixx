@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { sendAndStore } from './outbound.js';
 import { getTenantSettings } from './settings.js';
 import { ticketInclude } from './tickets.js';
+import { formatLocal } from './agenda.js';
 
 /** Troca {{nome}} e {{primeiro_nome}} pelos dados do contato. */
 export function personalize(text: string, contact: Pick<Contact, 'name'>) {
@@ -116,11 +117,38 @@ async function runFollowUps(app: FastifyInstance, now: Date) {
   }
 }
 
+/** Lembrete de agendamento pelo WhatsApp, X horas antes. */
+async function runAppointmentReminders(app: FastifyInstance, now: Date) {
+  const { prisma } = app;
+  const soon = await prisma.appointment.findMany({
+    where: {
+      status: { in: ['SCHEDULED', 'CONFIRMED'] },
+      reminderHours: { gt: 0 },
+      reminderSentAt: null,
+      contactId: { not: null },
+      startAt: { gt: now, lte: new Date(now.getTime() + 168 * 3_600_000) },
+    },
+    take: 100,
+    include: { contact: true, bookingPage: { select: { timezone: true } } },
+  });
+  for (const a of soon) {
+    if (a.startAt.getTime() - a.reminderHours * 3_600_000 > now.getTime() || !a.contact) continue;
+    // Marca antes de enviar: nunca manda o mesmo lembrete duas vezes.
+    await prisma.appointment.update({ where: { id: a.id }, data: { reminderSentAt: now } });
+    const conn = await prisma.connection.findFirst({ where: { tenantId: a.tenantId, status: 'CONNECTED' }, orderBy: [{ isDefault: 'desc' }, { id: 'asc' }] });
+    if (!conn) continue;
+    const tz = a.bookingPage?.timezone ?? (await getTenantSettings(prisma, a.tenantId)).businessHours.timezone;
+    const text = personalize(`Olá {{primeiro_nome}}! Lembrete: "${a.title}" em ${formatLocal(a.startAt, tz)}. Se não puder comparecer, é só responder esta mensagem.`, a.contact);
+    await sendToContact(app, conn, a.contact, text, 'Agenda').catch((e) => app.log.warn({ err: e, appointmentId: a.id }, 'falha no lembrete'));
+  }
+}
+
 /** Roda tudo que está programado até `now`. Chamado periodicamente pelo servidor. */
 export async function runScheduler(app: FastifyInstance, now = new Date()) {
   await runScheduledMessages(app, now);
   await runCampaigns(app, now);
   await runFollowUps(app, now);
+  await runAppointmentReminders(app, now);
 }
 
 /** Liga o agendador em intervalo fixo, sem sobreposição de rodadas. */

@@ -8,9 +8,18 @@ export const menu = [
       { path: '/atendimento', label: 'Atendimentos', icon: 'forum', page: 'TicketsPage', stage: 3 },
       { path: '/contatos', label: 'Contatos', icon: 'contacts', page: 'ContactsPage', stage: 3 },
       { path: '/painel-atendimentos', label: 'Painel de atendimentos', icon: 'view_quilt', page: 'LiveDashboardPage', stage: 3, role: 'SUPERVISOR' },
-      { path: '/kanban', label: 'Kanban', icon: 'view_kanban', stage: 6 },
-      { path: '/tarefas', label: 'Tarefas', icon: 'task_alt', stage: 6 },
-      { path: '/agenda', label: 'Agenda', icon: 'event', stage: 6 },
+    ],
+  },
+  {
+    title: 'CRM e agenda',
+    items: [
+      { path: '/kanban', label: 'Kanban', icon: 'view_kanban', page: 'KanbanPage', stage: 6 },
+      { path: '/kanbanpro', label: 'Funis de vendas', icon: 'filter_alt', page: 'PipelinesPage', stage: 6 },
+      { path: '/tarefas', label: 'Tarefas', icon: 'task_alt', page: 'TasksPage', stage: 6 },
+      { path: '/agenda', label: 'Agenda', icon: 'event', page: 'AgendaPage', stage: 6 },
+      { path: '/agenda/recepcao', label: 'Recepção', icon: 'how_to_reg', page: 'ReceptionPage', stage: 6 },
+      { path: '/agenda/links', label: 'Links de agendamento', icon: 'add_link', page: 'BookingLinksPage', stage: 6, role: 'SUPERVISOR' },
+      { path: '/agenda/relatorio-dia', label: 'Relatório do dia', icon: 'summarize', page: 'DayReportPage', stage: 6, role: 'SUPERVISOR' },
     ],
   },
   {
