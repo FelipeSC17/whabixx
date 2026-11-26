@@ -34,9 +34,9 @@ export const menu = [
   {
     title: 'Marketing',
     items: [
-      { path: '/campanhas', label: 'Campanhas', icon: 'campaign', stage: 5, role: 'SUPERVISOR' },
-      { path: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', stage: 5 },
-      { path: '/followup', label: 'Follow-up', icon: 'replay', stage: 5, role: 'SUPERVISOR' },
+      { path: '/campanhas', label: 'Campanhas', icon: 'campaign', page: 'CampaignsPage', stage: 5, role: 'SUPERVISOR' },
+      { path: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', page: 'ScheduledPage', stage: 5 },
+      { path: '/followup', label: 'Follow-up', icon: 'replay', page: 'FollowUpPage', stage: 5, role: 'SUPERVISOR' },
       { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', stage: 9, role: 'SUPERVISOR' },
     ],
   },
