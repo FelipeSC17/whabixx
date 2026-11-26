@@ -9,11 +9,14 @@ import { z } from 'zod';
  */
 const id = z.string().trim().min(1).max(40);
 const text = z.string().trim().min(1).max(4096);
+/** Posição da caixa no editor visual (só visual). */
+const pos = z.object({ x: z.number().finite(), y: z.number().finite() }).optional();
 
 export const nodeSchema = z.discriminatedUnion('type', [
-  z.object({ id, type: z.literal('message'), text, next: id.nullable().optional() }),
+  z.object({ id, pos, type: z.literal('message'), text, next: id.nullable().optional() }),
   z.object({
     id,
+    pos,
     type: z.literal('menu'),
     text,
     options: z
@@ -23,12 +26,13 @@ export const nodeSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     id,
+    pos,
     type: z.literal('transfer'),
     text: text.optional(),
     queueId: z.number().int().positive().nullable().optional(),
     userId: z.number().int().positive().nullable().optional(),
   }),
-  z.object({ id, type: z.literal('close'), text: text.optional() }),
+  z.object({ id, pos, type: z.literal('close'), text: text.optional() }),
 ]);
 export type BotNode = z.infer<typeof nodeSchema>;
 

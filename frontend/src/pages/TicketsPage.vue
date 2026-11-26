@@ -124,6 +124,9 @@
                 </q-list>
               </q-menu>
             </q-input>
+            <q-btn v-if="aiAvailable" round flat color="primary" icon="auto_awesome" aria-label="Sugerir resposta com IA" :loading="suggesting" @click="suggest">
+              <q-tooltip>Sugerir resposta com IA</q-tooltip>
+            </q-btn>
             <q-btn round unelevated color="primary" icon="send" aria-label="Enviar" :loading="sending" :disable="!draft.trim()" @click="send" />
           </div>
         </footer>
@@ -286,6 +289,22 @@ async function send() {
   }
 }
 
+// Sugestão de resposta com IA: preenche o campo para o atendente revisar antes de enviar.
+const aiAvailable = ref(false);
+const suggesting = ref(false);
+async function suggest() {
+  suggesting.value = true;
+  try {
+    const { data } = await api.post(`/tickets/${ticket.value.id}/suggest-reply`);
+    draft.value = data.suggestion;
+    $q.notify({ type: 'info', message: 'Sugestão pronta. Revise antes de enviar.', icon: 'auto_awesome' });
+  } catch (e) {
+    fail(e);
+  } finally {
+    suggesting.value = false;
+  }
+}
+
 // Respostas rápidas: digite "/" + atalho.
 const replyQuery = computed(() => (draft.value.startsWith('/') ? draft.value.slice(1).toLowerCase() : null));
 const replyMatches = computed(() =>
@@ -409,6 +428,7 @@ onMounted(() => {
   socket.on('message:new', onMessage);
   socket.on('contact:update', onContact);
   api.get('/tags').then((r) => (tags.value = r.data)).catch(() => {});
+  api.get('/ai/status').then((r) => (aiAvailable.value = r.data.available)).catch(() => {});
   loadList();
   openTicket(selectedId.value);
   api.get('/quick-replies').then((r) => (quickReplies.value = r.data)).catch(() => {});

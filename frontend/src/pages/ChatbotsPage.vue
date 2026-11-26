@@ -46,58 +46,35 @@
           <q-btn color="primary" unelevated icon="save" label="Salvar" :loading="saving" @click="save" />
         </q-toolbar>
 
-        <div class="col scroll q-pa-md">
-          <div class="editor-wrap">
-            <q-banner v-if="error" class="bg-red-1 text-negative rounded-borders q-mb-md">{{ error }}</q-banner>
-            <q-card class="wb-card q-mb-md">
-              <q-card-section class="row q-col-gutter-md">
-                <q-input v-model="form.name" class="col-12 col-md-6" label="Nome do chatbot" outlined />
-                <q-select v-model="form.startNodeId" class="col-12 col-md-6" :options="nodeOptions" emit-value map-options
-                  label="Começa pela etapa" outlined />
-              </q-card-section>
-            </q-card>
-
-            <q-card v-for="(n, i) in form.nodes" :key="n._k" class="wb-card q-mb-md">
-              <q-card-section class="row items-center no-wrap q-pb-none">
-                <q-avatar size="32px" :color="typeInfo[n.type].color" text-color="white" :icon="typeInfo[n.type].icon" />
-                <q-input v-model="n.id" dense borderless class="q-ml-sm text-weight-bold col" :input-style="{ fontWeight: 700 }"
-                  aria-label="Nome da etapa" @update:model-value="(v) => renameNode(n, v)" />
-                <q-chip v-if="form.startNodeId === n.id" dense color="green-1" text-color="positive" icon="flag">Início</q-chip>
-                <q-select v-model="n.type" :options="typeOptions" emit-value map-options dense outlined style="width: 170px"
-                  @update:model-value="() => resetType(n)" />
-                <q-btn flat round dense icon="delete" color="negative" class="q-ml-xs" aria-label="Remover etapa" @click="removeNode(i)" />
-              </q-card-section>
-
-              <q-card-section class="q-gutter-md">
-                <q-input v-if="n.type !== 'transfer' && n.type !== 'close'" v-model="n.text" type="textarea" autogrow outlined
-                  :label="n.type === 'menu' ? 'Pergunta do menu' : 'Mensagem'" />
-                <q-input v-else v-model="n.text" type="textarea" autogrow outlined label="Mensagem antes (opcional)" />
-
-                <q-select v-if="n.type === 'message'" v-model="n.next" :options="nextOptions(n)" emit-value map-options outlined
-                  label="Depois, ir para" />
-
-                <template v-if="n.type === 'menu'">
-                  <div class="text-caption wb-muted">Opções (o cliente responde com o número ou o nome)</div>
-                  <div v-for="(o, j) in n.options" :key="j" class="row q-col-gutter-sm items-center">
-                    <q-input v-model="o.key" dense outlined class="col-2" label="Nº" />
-                    <q-input v-model="o.label" dense outlined class="col" label="Texto da opção" />
-                    <q-select v-model="o.next" :options="nextOptions(n, false)" emit-value map-options dense outlined class="col-4" label="Vai para" />
-                    <div class="col-auto"><q-btn flat round dense icon="remove_circle_outline" aria-label="Remover opção" @click="n.options.splice(j, 1)" /></div>
-                  </div>
-                  <q-btn flat dense no-caps icon="add" color="primary" label="Adicionar opção" @click="addOption(n)" />
-                </template>
-
-                <div v-if="n.type === 'transfer'" class="row q-col-gutter-md">
-                  <q-select v-model="n.queueId" :options="queueOptions" emit-value map-options clearable outlined class="col-12 col-md-6" label="Fila" />
-                  <q-select v-model="n.userId" :options="userOptions" emit-value map-options clearable outlined class="col-12 col-md-6"
-                    label="Atendente (opcional)" hint="Sem atendente, a conversa espera na fila" />
-                </div>
-              </q-card-section>
-            </q-card>
-
-            <div class="row q-gutter-sm">
-              <q-btn v-for="t in typeOptions" :key="t.value" outline color="primary" no-caps :icon="typeInfo[t.value].icon" :label="`+ ${t.label}`"
+        <div class="col column no-wrap q-pa-md" style="min-height: 0">
+          <q-banner v-if="error" class="bg-red-1 text-negative rounded-borders q-mb-md">{{ error }}</q-banner>
+          <div class="row items-center q-col-gutter-md q-mb-md">
+            <q-input v-model="form.name" class="col-12 col-md-5" dense label="Nome do chatbot" outlined bg-color="white" />
+            <div class="col-12 col-md-7 row items-center q-gutter-sm justify-end">
+              <q-btn v-for="t in typeOptions" :key="t.value" outline color="primary" no-caps dense :icon="typeInfo[t.value].icon" :label="'+ ' + t.label"
                 @click="addNode(t.value)" />
+              <q-btn-toggle v-model="view" unelevated dense no-caps toggle-color="primary" color="white" text-color="dark"
+                :options="[{ label: 'Visual', value: 'visual', icon: 'account_tree' }, { label: 'Lista', value: 'list', icon: 'view_agenda' }]" />
+            </div>
+          </div>
+
+          <div v-if="view === 'visual'" class="col row no-wrap q-col-gutter-md" style="min-height: 0">
+            <div class="col" style="min-height: 480px">
+              <FlowCanvas :nodes="form.nodes" :start-node-id="form.startNodeId" :selected-id="selectedId" @select="(id) => (selectedId = id)" />
+            </div>
+            <div class="side scroll">
+              <FlowNodeEditor v-if="selectedNode" :key="selectedNode._k" :node="selectedNode" :is-start="form.startNodeId === selectedNode.id"
+                :next-options="nextOptions" :queue-options="queueOptions" :user-options="userOptions"
+                @rename="(n, v) => { selectedId = v; renameNode(n, v); }" @remove="removeNodeObj" @type-changed="resetType" @make-start="(n) => (form.startNodeId = n.id)" />
+              <div v-else class="wb-muted q-pa-md text-center">Clique numa caixa para editar a etapa.</div>
+            </div>
+          </div>
+
+          <div v-else class="col scroll">
+            <div class="editor-wrap">
+              <FlowNodeEditor v-for="n in form.nodes" :key="n._k" class="q-mb-md" :node="n" :is-start="form.startNodeId === n.id"
+                :next-options="nextOptions" :queue-options="queueOptions" :user-options="userOptions"
+                @rename="renameNode" @remove="removeNodeObj" @type-changed="resetType" @make-start="(x) => (form.startNodeId = x.id)" />
             </div>
           </div>
         </div>
@@ -110,6 +87,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
+import FlowCanvas from '@/components/FlowCanvas.vue';
+import FlowNodeEditor from '@/components/FlowNodeEditor.vue';
+import { typeInfo, typeOptions } from '@/components/flowTypes';
 
 const $q = useQuasar();
 const flows = ref([]);
@@ -122,13 +102,9 @@ const queueOptions = ref([]);
 const userOptions = ref([]);
 let seq = 0;
 
-const typeInfo = {
-  message: { label: 'Mensagem', icon: 'chat', color: 'primary' },
-  menu: { label: 'Menu de opções', icon: 'list', color: 'teal' },
-  transfer: { label: 'Transferir', icon: 'support_agent', color: 'orange-8' },
-  close: { label: 'Encerrar', icon: 'task_alt', color: 'grey-7' },
-};
-const typeOptions = Object.entries(typeInfo).map(([value, t]) => ({ value, label: t.label }));
+const view = ref('visual');
+const selectedId = ref(null);
+const selectedNode = computed(() => form.value.nodes.find((n) => n.id === selectedId.value) || null);
 const nodeOptions = computed(() => form.value.nodes.map((n) => ({ value: n.id, label: `${n.id} (${typeInfo[n.type].label})` })));
 function nextOptions(n, allowEnd = true) {
   const opts = form.value.nodes.filter((x) => x !== n || n.type === 'menu').map((x) => ({ value: x.id, label: `${x.id} (${typeInfo[x.type].label})` }));
@@ -174,6 +150,7 @@ async function openEditor(f) {
   base.nodes = base.nodes.map((n) => ({ _k: ++seq, text: '', ...n, ...(n.type === 'menu' ? { options: n.options || [] } : {}) }));
   form.value = base;
   lastIds = new Map(base.nodes.map((n) => [n._k, n.id]));
+  selectedId.value = null;
   editor.value = true;
   try {
     const [q, u] = await Promise.all([api.get('/queues'), api.get('/users/directory')]);
@@ -195,6 +172,7 @@ function addNode(type) {
   resetType(n);
   lastIds.set(n._k, n.id);
   form.value.nodes.push(n);
+  selectedId.value = n.id;
 }
 function resetType(n) {
   if (n.type === 'menu') n.options = n.options?.length ? n.options : [{ key: '1', label: '', next: null }];
@@ -219,8 +197,11 @@ function renameNode(n, v) {
   }
   if (form.value.startNodeId === old) form.value.startNodeId = v;
 }
-function removeNode(i) {
+function removeNodeObj(node) {
+  const i = form.value.nodes.indexOf(node);
+  if (i < 0) return;
   const [n] = form.value.nodes.splice(i, 1);
+  if (selectedId.value === n.id) selectedId.value = null;
   for (const x of form.value.nodes) {
     if (x.next === n.id) x.next = null;
     for (const o of x.options || []) if (o.next === n.id) o.next = null;
@@ -237,10 +218,11 @@ function payload() {
     startNodeId: form.value.startNodeId,
     nodes: form.value.nodes.map((n) => {
       const id = clean(n.id);
-      if (n.type === 'message') return { id, type: 'message', text: clean(n.text), next: n.next || null };
-      if (n.type === 'menu') return { id, type: 'menu', text: clean(n.text), options: n.options.map((o) => ({ key: clean(o.key), label: clean(o.label), next: o.next })) };
-      if (n.type === 'transfer') return { id, type: 'transfer', ...(clean(n.text) ? { text: clean(n.text) } : {}), queueId: n.queueId || null, userId: n.userId || null };
-      return { id, type: 'close', ...(clean(n.text) ? { text: clean(n.text) } : {}) };
+      const pos = n.pos ? { x: Math.round(n.pos.x), y: Math.round(n.pos.y) } : undefined;
+      if (n.type === 'message') return { id, pos, type: 'message', text: clean(n.text), next: n.next || null };
+      if (n.type === 'menu') return { id, pos, type: 'menu', text: clean(n.text), options: n.options.map((o) => ({ key: clean(o.key), label: clean(o.label), next: o.next })) };
+      if (n.type === 'transfer') return { id, pos, type: 'transfer', ...(clean(n.text) ? { text: clean(n.text) } : {}), queueId: n.queueId || null, userId: n.userId || null };
+      return { id, pos, type: 'close', ...(clean(n.text) ? { text: clean(n.text) } : {}) };
     }),
   };
 }
@@ -283,4 +265,5 @@ onMounted(load);
 
 <style scoped>
 .editor-wrap { max-width: 860px; margin: 0 auto; }
+.side { width: 420px; max-width: 45vw; }
 </style>

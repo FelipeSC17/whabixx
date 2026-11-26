@@ -24,10 +24,11 @@ export const menu = [
     title: 'Automação',
     items: [
       { path: '/chatbot', label: 'Chatbots', icon: 'smart_toy', page: 'ChatbotsPage', stage: 4, role: 'ADMIN' },
-      { path: '/automacao-regras', label: 'Regras de automação', icon: 'rule', stage: '4.2', role: 'ADMIN' },
+      { path: '/automacao-regras', label: 'Regras de automação', icon: 'rule', page: 'AutomationRulesPage', stage: 4, role: 'ADMIN' },
+      { path: '/automacao-historico', label: 'Histórico de automações', icon: 'history', page: 'AutomationHistoryPage', stage: 4, role: 'SUPERVISOR' },
       { path: '/horario-atendimento', label: 'Horário de atendimento', icon: 'schedule', page: 'BusinessHoursPage', stage: 4, role: 'ADMIN' },
       { path: '/distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', page: 'AutoDistributionPage', stage: 4, role: 'ADMIN' },
-      { path: '/baseconhecimento', label: 'Base de conhecimento', icon: 'menu_book', stage: '4.2', role: 'ADMIN' },
+      { path: '/baseconhecimento', label: 'Base de conhecimento', icon: 'menu_book', page: 'KnowledgePage', stage: 4, role: 'ADMIN' },
     ],
   },
   {
@@ -60,7 +61,7 @@ export const menu = [
   {
     title: 'Empresa',
     items: [
-      { path: '/configuracoes', label: 'Configurações', icon: 'settings', stage: '4.2', role: 'ADMIN' },
+      { path: '/configuracoes', label: 'Configurações', icon: 'settings', page: 'SettingsHubPage', stage: 4, role: 'ADMIN' },
       { path: '/financeiro', label: 'Financeiro', icon: 'payments', stage: 8, role: 'ADMIN' },
     ],
   },

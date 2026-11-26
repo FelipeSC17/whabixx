@@ -30,6 +30,27 @@
         </q-card>
       </div>
     </div>
+
+    <q-card class="wb-card q-mt-lg" style="max-width: 720px">
+      <q-card-section class="row items-center no-wrap">
+        <q-icon name="auto_awesome" size="28px" color="primary" />
+        <div class="col q-ml-md">
+          <div class="text-subtitle1 text-weight-bold">Inteligência artificial (Claude, da Anthropic)</div>
+          <div class="text-caption wb-muted">
+            Usada na sugestão de respostas. Crie a chave em console.anthropic.com → API Keys. Cada empresa liga a função na Base de conhecimento.
+          </div>
+        </div>
+        <q-badge :color="ai.configured ? 'positive' : 'grey-6'" :label="ai.configured ? 'Configurada' : 'Não configurada'" />
+      </q-card-section>
+      <q-card-section class="row q-col-gutter-sm items-center">
+        <q-input v-model="ai.key" class="col" type="password" outlined dense autocomplete="off" label="Chave da API (sk-ant-…)"
+          :placeholder="ai.configured ? 'Já configurada — preencha só para trocar' : ''" />
+        <div class="col-auto row q-gutter-sm">
+          <q-btn color="primary" unelevated label="Salvar" :disable="!ai.key" :loading="saving === 'ai'" @click="saveAi(ai.key)" />
+          <q-btn v-if="ai.configured" flat color="negative" label="Remover" @click="saveAi(null)" />
+        </div>
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
@@ -68,5 +89,25 @@ async function save(p) {
   }
 }
 
-onMounted(load);
+const ai = ref({ configured: false, key: '' });
+async function saveAi(apiKey) {
+  saving.value = 'ai';
+  try {
+    ai.value = { ...(await api.put('/system/ai', { apiKey })).data, key: '' };
+    $q.notify({ type: 'positive', message: apiKey ? 'Chave da IA salva' : 'Chave da IA removida' });
+  } catch (e) {
+    $q.notify({ type: 'negative', message: errorMessage(e) });
+  } finally {
+    saving.value = null;
+  }
+}
+
+onMounted(async () => {
+  load();
+  try {
+    ai.value = { ...(await api.get('/system/ai')).data, key: '' };
+  } catch {
+    /* tela segue funcionando para os motores */
+  }
+});
 </script>
