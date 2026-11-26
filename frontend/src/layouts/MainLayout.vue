@@ -20,6 +20,14 @@
                 <q-item-section avatar><q-icon name="receipt_long" /></q-item-section>
                 <q-item-section>Financeiro</q-item-section>
               </q-item>
+              <q-item v-if="auth.can('ADMIN') && !auth.isSuper" v-close-popup clickable to="/afiliado">
+                <q-item-section avatar><q-icon name="handshake" /></q-item-section>
+                <q-item-section>Indique e ganhe</q-item-section>
+              </q-item>
+              <q-item v-close-popup clickable to="/aparencia">
+                <q-item-section avatar><q-icon name="palette" /></q-item-section>
+                <q-item-section>Aparência</q-item-section>
+              </q-item>
               <q-item v-close-popup clickable to="/ajuda">
                 <q-item-section avatar><q-icon name="help_outline" /></q-item-section>
                 <q-item-section>Ajuda</q-item-section>
@@ -43,20 +51,24 @@
         </template>
       </div>
       <q-list padding>
-        <template v-for="section in visibleMenu" :key="section.title">
-          <q-item-label header class="text-uppercase text-caption text-weight-bold">{{ section.title }}</q-item-label>
+        <template v-for="section in visibleMenu" :key="section.title || 'principal'">
+          <q-item-label v-if="section.title" header class="text-uppercase text-caption text-weight-bold">{{ section.title }}</q-item-label>
           <q-item
             v-for="item in section.items"
             :key="item.path"
             :to="item.path"
+            exact
+            :active="isActive(item)"
             clickable
-            active-class="text-primary bg-indigo-1"
-            class="q-mx-sm rounded-borders"
-            dense
+            active-class="menu-active"
+            class="q-mx-sm rounded-borders menu-item"
           >
             <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
             <q-item-section>{{ item.label }}</q-item-section>
-            <q-item-section v-if="!item.page" side>
+            <q-item-section v-if="item.path === '/chat-interno' && chatUnread" side>
+              <q-badge rounded color="negative" :label="chatUnread" />
+            </q-item-section>
+            <q-item-section v-if="!item.page && !item.hub" side>
               <q-icon name="schedule" size="16px" color="grey-5" :aria-label="`Chega na Etapa ${item.stage}`"><q-tooltip>Chega na Etapa {{ item.stage }}</q-tooltip></q-icon>
             </q-item-section>
           </q-item>
@@ -79,8 +91,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { getSocket } from '@/socket';
 import { menu } from '@/menu';
 import { useAuth } from '@/stores/auth';
 import { useBranding } from '@/stores/branding';
@@ -119,6 +132,26 @@ const visibleMenu = computed(() =>
     .filter((s) => s.items.length),
 );
 
+// Destaca o item do menu da tela aberta, inclusive quando ela está dentro de uma tela-cartão.
+const route = useRoute();
+const isActive = (item) => route.path === item.path || route.meta.parent === item.path;
+
+// Número de mensagens não lidas do chat interno.
+const chatUnread = ref(0);
+const loadUnread = () => api.get('/internal-chat/unread').then((r) => (chatUnread.value = r.data.total)).catch(() => {});
+const socket = getSocket();
+const onInternal = (e) => {
+  if (e.message?.userId !== auth.user?.id && route.path !== '/chat-interno') chatUnread.value++;
+};
+watch(() => route.path, (p, old) => {
+  if (old === '/chat-interno' || p === '/chat-interno') setTimeout(loadUnread, 800);
+});
+onMounted(() => {
+  loadUnread();
+  socket.on('internal:message', onInternal);
+});
+onBeforeUnmount(() => socket.off('internal:message', onInternal));
+
 async function logout() {
   await auth.logout();
   router.push('/login');
@@ -127,5 +160,7 @@ async function logout() {
 
 <style scoped>
 .brand-logo { max-height: 40px; max-width: 200px; }
+.menu-item { min-height: 44px; margin-bottom: 2px; font-weight: 500; }
+.menu-active { color: var(--q-primary); background: color-mix(in srgb, var(--q-primary) 12%, transparent); }
 .announcement-body { white-space: pre-wrap; }
 </style>

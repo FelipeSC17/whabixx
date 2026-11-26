@@ -235,6 +235,8 @@ model Ticket {
   outOfHoursNotifiedAt DateTime?
   /// Primeira resposta de um humano (atendente no Whabixx ou pelo celular).
   firstResponseAt      DateTime?
+  /// RECEPTIVE = o cliente começou a conversa; ACTIVE = a empresa começou.
+  origin               String       @default("RECEPTIVE")
   rating               Rating?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
@@ -752,4 +754,67 @@ model WaLink {
   message   String?
   clicks    Int      @default(0)
   createdAt DateTime @default(now())
+}
+
+// ---------------- Organização do painel: chat interno, Pix, despedida ----------------
+
+/// Chave Pix da empresa, enviada ao cliente durante o atendimento.
+model PixKey {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  label      String
+  key        String
+  holderName String
+  city       String
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId])
+}
+
+/// Mensagem enviada ao cliente quando o atendimento é encerrado.
+model FarewellMessage {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  title     String
+  body      String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+}
+
+/// Conversa do chat interno (entre duas pessoas ou em grupo).
+model ChatRoom {
+  id          Int           @id @default(autoincrement())
+  tenantId    Int
+  name        String?
+  isGroup     Boolean       @default(false)
+  createdById Int?
+  createdAt   DateTime      @default(now())
+  lastAt      DateTime      @default(now())
+  members     ChatMember[]
+  messages    ChatMessage[]
+
+  @@index([tenantId, lastAt])
+}
+
+model ChatMember {
+  roomId     Int
+  room       ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId     Int
+  lastReadAt DateTime @default(now())
+
+  @@id([roomId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  roomId    Int
+  room      ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId    Int
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([roomId, createdAt])
 }

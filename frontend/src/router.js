@@ -1,16 +1,23 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
-import { allItems } from './menu';
+import { allItems, hubs } from './menu';
 import { useAuth } from './stores/auth';
 
 const pages = import.meta.glob('./pages/*.vue');
 const page = (name) => pages[`./pages/${name}.vue`];
 
-const appRoutes = allItems.map((item) => ({
-  path: item.path,
-  component: item.page ? page(item.page) : page('ComingSoonPage'),
-  props: item.props ?? false,
-  meta: { role: item.role, label: item.label, stage: item.stage },
-}));
+const appRoutes = [
+  ...allItems.map((item) =>
+    item.redirect
+      ? { path: item.path, redirect: item.redirect }
+      : {
+          path: item.path,
+          component: item.page ? page(item.page) : page('ComingSoonPage'),
+          props: item.props ?? false,
+          meta: { role: item.role, label: item.label, stage: item.stage, parent: item.parent },
+        },
+  ),
+  ...hubs.map((h) => ({ path: h.path, component: page('HubPage'), props: { hubPath: h.path }, meta: { role: h.role, label: h.label } })),
+];
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -27,7 +34,7 @@ export const router = createRouter({
       children: [
         { path: '', redirect: '/home' },
         ...appRoutes,
-        { path: '/relatorios/:key', component: page('ReportViewPage'), meta: { role: 'SUPERVISOR', label: 'Relatório' } },
+        { path: '/relatorios/:key', component: page('ReportViewPage'), meta: { role: 'SUPERVISOR', label: 'Relatório', parent: '/relatorios' } },
       ],
     },
     { path: '/:pathMatch(.*)*', component: page('NotFoundPage'), meta: { public: true } },

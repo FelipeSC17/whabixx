@@ -1,103 +1,102 @@
-// Mapa único das telas do Whabixx: menu lateral + rotas.
-// `stage` = etapa do ROADMAP em que a tela fica pronta. Telas com `page` já existem.
-export const menu = [
-  {
-    title: 'Principal',
-    items: [
-      { path: '/home', label: 'Painel', icon: 'dashboard', page: 'HomePage', stage: 1 },
-      { path: '/atendimento', label: 'Atendimentos', icon: 'forum', page: 'TicketsPage', stage: 3 },
-      { path: '/contatos', label: 'Contatos', icon: 'contacts', page: 'ContactsPage', stage: 3 },
-      { path: '/painel-atendimentos', label: 'Painel de atendimentos', icon: 'view_quilt', page: 'LiveDashboardPage', stage: 3, role: 'SUPERVISOR' },
-    ],
-  },
-  {
-    title: 'CRM e agenda',
-    items: [
-      { path: '/kanban', label: 'Kanban', icon: 'view_kanban', page: 'KanbanPage', stage: 6 },
-      { path: '/kanbanpro', label: 'Funis de vendas', icon: 'filter_alt', page: 'PipelinesPage', stage: 6 },
-      { path: '/tarefas', label: 'Tarefas', icon: 'task_alt', page: 'TasksPage', stage: 6 },
-      { path: '/agenda', label: 'Agenda', icon: 'event', page: 'AgendaPage', stage: 6 },
-      { path: '/agenda/recepcao', label: 'Recepção', icon: 'how_to_reg', page: 'ReceptionPage', stage: 6 },
-      { path: '/agenda/links', label: 'Links de agendamento', icon: 'add_link', page: 'BookingLinksPage', stage: 6, role: 'SUPERVISOR' },
-      { path: '/agenda/relatorio-dia', label: 'Relatório do dia', icon: 'summarize', page: 'DayReportPage', stage: 6, role: 'SUPERVISOR' },
-    ],
-  },
-  {
-    title: 'Canais',
-    items: [
-      { path: '/sessoes', label: 'Conexões', icon: 'smartphone', page: 'ConnectionsPage', stage: 2, role: 'SUPERVISOR' },
-      { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 3, role: 'ADMIN' },
-      { path: '/sms/creditos', label: 'Créditos de SMS', icon: 'sms', stage: 9, role: 'ADMIN' },
-      { path: '/sms/historico', label: 'Histórico de SMS', icon: 'textsms', stage: 9, role: 'SUPERVISOR' },
-    ],
-  },
-  {
-    title: 'Automação',
-    items: [
-      { path: '/chatbot', label: 'Chatbots', icon: 'smart_toy', page: 'ChatbotsPage', stage: 4, role: 'ADMIN' },
-      { path: '/automacao-regras', label: 'Regras de automação', icon: 'rule', page: 'AutomationRulesPage', stage: 4, role: 'ADMIN' },
-      { path: '/automacao-historico', label: 'Histórico de automações', icon: 'history', page: 'AutomationHistoryPage', stage: 4, role: 'SUPERVISOR' },
-      { path: '/horario-atendimento', label: 'Horário de atendimento', icon: 'schedule', page: 'BusinessHoursPage', stage: 4, role: 'ADMIN' },
-      { path: '/distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', page: 'AutoDistributionPage', stage: 4, role: 'ADMIN' },
-      { path: '/baseconhecimento', label: 'Base de conhecimento', icon: 'menu_book', page: 'KnowledgePage', stage: 4, role: 'ADMIN' },
-    ],
-  },
-  {
-    title: 'Marketing',
-    items: [
-      { path: '/campanhas', label: 'Campanhas', icon: 'campaign', page: 'CampaignsPage', stage: 5, role: 'SUPERVISOR' },
-      { path: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', page: 'ScheduledPage', stage: 5 },
-      { path: '/followup', label: 'Follow-up', icon: 'replay', page: 'FollowUpPage', stage: 5, role: 'SUPERVISOR' },
-      { path: '/link', label: 'Links de WhatsApp', icon: 'add_link', page: 'WaLinksPage', stage: 8, role: 'SUPERVISOR' },
-      { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', stage: 9, role: 'SUPERVISOR' },
-    ],
-  },
-  {
-    title: 'Cadastros',
-    items: [
-      { path: '/usuarios', label: 'Usuários', icon: 'group', page: 'UsersPage', stage: 1, role: 'ADMIN' },
-      { path: '/filas', label: 'Filas', icon: 'alt_route', page: 'QueuesPage', stage: 3, role: 'ADMIN' },
-      { path: '/equipes', label: 'Equipes', icon: 'groups', page: 'TeamsPage', stage: 3, role: 'ADMIN' },
-      { path: '/etiquetas', label: 'Etiquetas', icon: 'sell', page: 'TagsPage', stage: 3, role: 'SUPERVISOR' },
-      { path: '/mensagens-rapidas', label: 'Respostas rápidas', icon: 'bolt', page: 'QuickRepliesPage', stage: 3 },
-      { path: '/motivoencerramento', label: 'Motivos de encerramento', icon: 'flag', page: 'ClosingReasonsPage', stage: 3, role: 'ADMIN' },
-    ],
-  },
-  {
-    title: 'Relatórios',
-    items: [
-      { path: '/relatorios', label: 'Relatórios', icon: 'insights', page: 'ReportsPage', stage: 7, role: 'SUPERVISOR' },
-      { path: '/relatorio-distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', page: 'ReportViewPage', props: { reportKey: 'distribuicao-automatica' }, stage: 7, role: 'SUPERVISOR' },
-      { path: '/relatorio-chamadas', label: 'Ligações', icon: 'call', page: 'ReportViewPage', props: { reportKey: 'chamadas' }, stage: 7, role: 'SUPERVISOR' },
-      { path: '/avaliacoes', label: 'Avaliações', icon: 'star_rate', page: 'RatingsPage', stage: 3, role: 'SUPERVISOR' },
-      { path: '/logdelecao', label: 'Registro de exclusões', icon: 'delete_sweep', page: 'AuditLogPage', props: { action: 'DELETE' }, stage: 7, role: 'ADMIN' },
-      { path: '/logupdate', label: 'Registro de alterações', icon: 'history_edu', page: 'AuditLogPage', props: { action: 'UPDATE' }, stage: 7, role: 'ADMIN' },
-    ],
-  },
-  {
-    title: 'Empresa',
-    items: [
-      { path: '/configuracoes', label: 'Configurações', icon: 'settings', page: 'SettingsHubPage', stage: 4, role: 'ADMIN' },
-      { path: '/financeiro', label: 'Financeiro', icon: 'payments', page: 'FinancePage', stage: 8, role: 'ADMIN', hideForSuper: true },
-      { path: '/afiliado', label: 'Indique e ganhe', icon: 'handshake', page: 'AffiliatePage', stage: 8, role: 'ADMIN', hideForSuper: true },
-      { path: '/ajuda', label: 'Ajuda', icon: 'help_outline', page: 'HelpPage', stage: 8 },
-    ],
-  },
-  {
-    title: 'Painel SaaS',
-    role: 'SUPER',
-    items: [
-      { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },
-      { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER' },
-      { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', stage: 2, role: 'SUPER' },
-      { path: '/saas/financeiro', label: 'Financeiro da plataforma', icon: 'account_balance', page: 'SaasFinancePage', stage: 8, role: 'SUPER' },
-      { path: '/pixkey', label: 'Recebimentos', icon: 'pix', page: 'BillingSettingsPage', stage: 8, role: 'SUPER' },
-      { path: '/saas/afiliados', label: 'Afiliados', icon: 'handshake', page: 'SaasAffiliatesPage', stage: 8, role: 'SUPER' },
-      { path: '/saas/marca', label: 'Marca', icon: 'palette', page: 'BrandingPage', stage: 8, role: 'SUPER' },
-      { path: '/saas/comunicados', label: 'Comunicados', icon: 'campaign', page: 'AnnouncementsAdminPage', stage: 8, role: 'SUPER' },
-      { path: '/saas/ajuda', label: 'Artigos de ajuda', icon: 'menu_book', page: 'HelpAdminPage', stage: 8, role: 'SUPER' },
-    ],
-  },
+// Mapa único das telas do Whabixx: menu lateral, telas-cartão (hubs) e rotas.
+// `stage` = etapa do ROADMAP em que a tela fica pronta. Telas sem `page` mostram "Chega na Etapa N".
+// `parent` = tela-cartão onde a tela aparece (fica destacada no menu enquanto ela estiver aberta).
+
+/** Todas as telas internas. */
+export const pages = [
+  // ----- Menu principal -----
+  { path: '/home', label: 'Dashboard', icon: 'space_dashboard', page: 'HomePage', stage: 1 },
+  { path: '/atendimento', label: 'Atendimentos', icon: 'forum', page: 'TicketsPage', stage: 3 },
+  { path: '/contatos', label: 'Contatos', icon: 'contacts', page: 'ContactsPage', stage: 3 },
+  { path: '/kanban', label: 'Kanban', icon: 'view_kanban', page: 'KanbanPage', stage: 6 },
+  { path: '/kanbanpro', label: 'Kanban Pro', icon: 'view_week', page: 'PipelinesPage', stage: 6, desc: 'Funis de vendas, etapas e valores' },
+  { path: '/chat-interno', label: 'Chat Interno', icon: 'chat', page: 'InternalChatPage', stage: 8 },
+  { path: '/tarefas', label: 'Tarefas', icon: 'task_alt', page: 'TasksPage', stage: 6 },
+  { path: '/agenda', label: 'Agenda', icon: 'event', page: 'AgendaPage', stage: 6 },
+  { path: '/painel-atendimentos', label: 'Painel Atendimentos', icon: 'view_quilt', page: 'LiveDashboardPage', stage: 3, role: 'SUPERVISOR' },
+  { path: '/relatorios', label: 'Relatórios', icon: 'insights', page: 'ReportsPage', stage: 7, role: 'SUPERVISOR' },
+  { path: '/financeiro', label: 'Financeiro', icon: 'payments', page: 'FinancePage', stage: 8, role: 'ADMIN', hideForSuper: true },
+  { path: '/ajuda', label: 'Ajuda', icon: 'help_outline', page: 'HelpPage', stage: 8 },
+
+  // ----- Agenda -----
+  { path: '/agenda/recepcao', label: 'Recepção', icon: 'how_to_reg', page: 'ReceptionPage', stage: 6, parent: '/agenda' },
+  { path: '/agenda/links', label: 'Links de agendamento', icon: 'add_link', page: 'BookingLinksPage', stage: 6, role: 'SUPERVISOR', parent: '/agenda' },
+  { path: '/agenda/relatorio-dia', label: 'Relatório do dia', icon: 'summarize', page: 'DayReportPage', stage: 6, role: 'SUPERVISOR', parent: '/agenda' },
+
+  // ----- Relatórios -----
+  { path: '/avaliacoes', label: 'Avaliações', icon: 'star_rate', page: 'RatingsPage', stage: 3, role: 'SUPERVISOR', parent: '/relatorios', desc: 'Notas dos clientes e pedido de avaliação' },
+  { path: '/relatorio-distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', page: 'ReportViewPage', props: { reportKey: 'distribuicao-automatica' }, stage: 7, role: 'SUPERVISOR', parent: '/relatorios', desc: 'Quem recebeu cada atendimento distribuído' },
+  { path: '/relatorio-chamadas', label: 'Ligações', icon: 'call', page: 'ReportViewPage', props: { reportKey: 'chamadas' }, stage: 7, role: 'SUPERVISOR', parent: '/relatorios', desc: 'Ligações recebidas e feitas' },
+  { path: '/logdelecao', label: 'Registro de exclusões', icon: 'delete_sweep', page: 'AuditLogPage', props: { action: 'DELETE' }, stage: 7, role: 'ADMIN', parent: '/relatorios', desc: 'O que foi apagado, por quem e quando' },
+  { path: '/logupdate', label: 'Registro de alterações', icon: 'history_edu', page: 'AuditLogPage', props: { action: 'UPDATE' }, stage: 7, role: 'ADMIN', parent: '/relatorios', desc: 'O que foi alterado, por quem e quando' },
+
+  // ----- Cadastros -----
+  { path: '/sessoes', label: 'Canais', icon: 'smartphone', page: 'ConnectionsPage', stage: 2, role: 'SUPERVISOR', parent: '/cadastros', desc: 'Conecte números de WhatsApp (WuzAPI ou Evolution) e veja o status' },
+  { path: '/templates', label: 'Templates WhatsApp', icon: 'article', stage: 9, role: 'ADMIN', parent: '/cadastros', desc: 'Modelos aprovados da API oficial do WhatsApp' },
+  { path: '/usuarios', label: 'Usuários', icon: 'group', page: 'UsersPage', stage: 1, role: 'ADMIN', parent: '/cadastros', desc: 'Quem acessa, perfil de acesso e situação' },
+  { path: '/filas', label: 'Filas', icon: 'alt_route', page: 'QueuesPage', stage: 3, role: 'ADMIN', parent: '/cadastros', desc: 'Setores de atendimento e quem atende cada um' },
+  { path: '/equipes', label: 'Equipes', icon: 'groups', page: 'TeamsPage', stage: 3, role: 'ADMIN', parent: '/cadastros', desc: 'Grupos de atendentes' },
+  { path: '/etiquetas', label: 'Etiquetas', icon: 'sell', page: 'TagsPage', stage: 3, role: 'SUPERVISOR', parent: '/cadastros', desc: 'Classifique e filtre contatos' },
+  { path: '/chaves-pix', label: 'Chaves Pix', icon: 'pix', page: 'PixKeysPage', stage: 8, role: 'ADMIN', parent: '/cadastros', desc: 'Chaves que o atendente envia ao cliente durante a conversa' },
+  { path: '/agendamentos', label: 'Agendamentos', icon: 'schedule_send', page: 'ScheduledPage', stage: 5, parent: '/cadastros', desc: 'Mensagens marcadas para sair numa data e hora' },
+  { path: '/mensagens-rapidas', label: 'Mensagens Rápidas', icon: 'bolt', page: 'QuickRepliesPage', stage: 3, parent: '/cadastros', desc: 'Respostas prontas, usadas com / no chat' },
+  { path: '/despedidas', label: 'Mensagem de Despedida', icon: 'waving_hand', page: 'FarewellsPage', stage: 8, role: 'ADMIN', parent: '/cadastros', desc: 'Mensagens enviadas ao encerrar o atendimento' },
+  { path: '/motivoencerramento', label: 'Motivos de encerramento', icon: 'flag', page: 'ClosingReasonsPage', stage: 3, role: 'ADMIN', parent: '/cadastros', desc: 'Por que o atendimento foi encerrado' },
+
+  // ----- Configurações de Atendimento -----
+  { path: '/horario-atendimento', label: 'Horário de atendimento', icon: 'schedule', page: 'BusinessHoursPage', stage: 4, role: 'ADMIN', parent: '/configuracoes-atendimento', desc: 'Dias, horários e aviso fora do expediente' },
+  { path: '/distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', page: 'AutoDistributionPage', stage: 4, role: 'ADMIN', parent: '/configuracoes-atendimento', desc: 'Entregar as conversas aos atendentes sozinho' },
+  { path: '/configuracoes', label: 'Avaliação e encerramento', icon: 'star_rate', page: 'SettingsHubPage', stage: 4, role: 'ADMIN', parent: '/configuracoes-atendimento', desc: 'Pedido de nota, motivo obrigatório e sugestão com IA' },
+  { path: '/followup', label: 'Follow-up', icon: 'replay', page: 'FollowUpPage', stage: 5, role: 'SUPERVISOR', parent: '/configuracoes-atendimento', desc: 'Lembrete automático quando o cliente para de responder' },
+  { path: '/aparencia', label: 'Aparência', icon: 'palette', page: 'AppearancePage', stage: 8, parent: '/configuracoes-atendimento', desc: 'Tema claro ou escuro e cor do seu painel' },
+
+  // ----- Automação e Integrações -----
+  { path: '/chatbot', label: 'Chatbots', icon: 'smart_toy', page: 'ChatbotsPage', stage: 4, role: 'ADMIN', parent: '/automacao', desc: 'Menus e respostas automáticas, com editor visual' },
+  { path: '/automacao-regras', label: 'Regras de automação', icon: 'rule', page: 'AutomationRulesPage', stage: 4, role: 'ADMIN', parent: '/automacao', desc: 'Ações automáticas por palavra-chave' },
+  { path: '/automacao-historico', label: 'Histórico de automações', icon: 'history', page: 'AutomationHistoryPage', stage: 4, role: 'SUPERVISOR', parent: '/automacao', desc: 'O que as regras fizeram e quando' },
+  { path: '/baseconhecimento', label: 'Base de conhecimento e IA', icon: 'auto_awesome', page: 'KnowledgePage', stage: 4, role: 'ADMIN', parent: '/automacao', desc: 'Respostas sugeridas por inteligência artificial' },
+  { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Envie mensagens a partir de outros sistemas' },
+  { path: '/sms/creditos', label: 'Créditos de SMS', icon: 'sms', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Compra e saldo de SMS' },
+  { path: '/sms/historico', label: 'Histórico de SMS', icon: 'textsms', stage: 9, role: 'SUPERVISOR', parent: '/automacao', desc: 'SMS enviados' },
+
+  // ----- Campanhas -----
+  { path: '/campanhas', label: 'Disparos', icon: 'campaign', page: 'CampaignsPage', stage: 5, role: 'SUPERVISOR', parent: '/marketing', desc: 'Mensagem para muitos contatos, com intervalo seguro' },
+  { path: '/agendamentos-campanha', redirect: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', stage: 5, parent: '/marketing', desc: 'Lembretes e avisos com data e hora' },
+  { path: '/link', label: 'Links de WhatsApp', icon: 'add_link', page: 'WaLinksPage', stage: 8, role: 'SUPERVISOR', parent: '/marketing', desc: 'Link curto e QR code que abrem a conversa' },
+  { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'De onde vêm os clientes' },
+
+  // ----- Painel SaaS (dono da plataforma) -----
+  { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },
+  { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER' },
+  { path: '/saas/financeiro', label: 'Financeiro da plataforma', icon: 'account_balance', page: 'SaasFinancePage', stage: 8, role: 'SUPER' },
+  { path: '/pixkey', label: 'Recebimentos', icon: 'pix', page: 'BillingSettingsPage', stage: 8, role: 'SUPER' },
+  { path: '/saas/afiliados', label: 'Afiliados', icon: 'handshake', page: 'SaasAffiliatesPage', stage: 8, role: 'SUPER' },
+  { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', stage: 2, role: 'SUPER' },
+  { path: '/saas/marca', label: 'Marca', icon: 'palette', page: 'BrandingPage', stage: 8, role: 'SUPER' },
+  { path: '/saas/comunicados', label: 'Comunicados', icon: 'campaign', page: 'AnnouncementsAdminPage', stage: 8, role: 'SUPER' },
+  { path: '/saas/ajuda', label: 'Artigos de ajuda', icon: 'menu_book', page: 'HelpAdminPage', stage: 8, role: 'SUPER' },
+  { path: '/afiliado', label: 'Indique e ganhe', icon: 'handshake', page: 'AffiliatePage', stage: 8, role: 'ADMIN', hideForSuper: true },
 ];
 
-export const allItems = menu.flatMap((s) => s.items.map((i) => ({ ...i, role: i.role || s.role })));
+/** Telas-cartão: agrupam as telas que têm `parent` igual ao caminho. */
+export const hubs = [
+  { path: '/cadastros', label: 'Cadastros', icon: 'list_alt', desc: 'Cadastre recursos usados pela plataforma e compartilhados entre os atendimentos' },
+  { path: '/configuracoes-atendimento', label: 'Configurações de Atendimento', icon: 'headset_mic', role: 'SUPERVISOR', desc: 'Como o atendimento funciona: horários, distribuição, avaliação e aparência' },
+  { path: '/automacao', label: 'Automação e Integrações', icon: 'settings_suggest', role: 'SUPERVISOR', desc: 'Chatbots, regras automáticas, inteligência artificial e integrações' },
+  { path: '/marketing', label: 'Campanhas', icon: 'campaign', desc: 'Disparos, mensagens agendadas e links para atrair clientes' },
+];
+
+/** Ordem do menu lateral. */
+const sidebar = [
+  '/home', '/atendimento', '/contatos', '/kanban', '/kanbanpro', '/chat-interno', '/tarefas', '/agenda', '/painel-atendimentos',
+  '/relatorios', '/cadastros', '/configuracoes-atendimento', '/automacao', '/marketing', '/financeiro', '/ajuda',
+];
+const byPath = (p) => pages.find((x) => x.path === p) ?? { ...hubs.find((h) => h.path === p), hub: true };
+
+export const menu = [
+  { title: null, items: sidebar.map(byPath) },
+  { title: 'Painel SaaS', role: 'SUPER', items: pages.filter((p) => p.path.startsWith('/saas') || p.path === '/pixkey') },
+];
+
+export const allItems = pages;
+export const childrenOf = (hubPath) => pages.filter((p) => p.parent === hubPath);

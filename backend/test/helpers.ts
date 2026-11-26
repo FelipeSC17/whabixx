@@ -16,7 +16,7 @@ export async function makeApp(overrides: Record<string, string> = {}): Promise<F
 export async function resetDb() {
   invalidateTenantCache();
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "AffiliateCommission", "Invoice", "AnnouncementRead", "Announcement", "HelpArticle", "WaLink", "AuditLog", "AssignmentLog", "Appointment", "BookingPage", "Task", "Deal", "PipelineStage", "Pipeline", "CampaignContact", "Campaign", "ScheduledMessage", "AutomationLog", "AutomationRule", "KnowledgeArticle", "ChatFlow", "Rating", "TenantSetting", "Tag", "ClosingReason", "Team", "Message", "Ticket", "Contact", "QuickReply", "Queue", "RefreshToken", "Connection", "SystemSetting", "User", "Tenant", "Plan" RESTART IDENTITY CASCADE',
+    'TRUNCATE "ChatMessage", "ChatMember", "ChatRoom", "PixKey", "FarewellMessage", "AffiliateCommission", "Invoice", "AnnouncementRead", "Announcement", "HelpArticle", "WaLink", "AuditLog", "AssignmentLog", "Appointment", "BookingPage", "Task", "Deal", "PipelineStage", "Pipeline", "CampaignContact", "Campaign", "ScheduledMessage", "AutomationLog", "AutomationRule", "KnowledgeArticle", "ChatFlow", "Rating", "TenantSetting", "Tag", "ClosingReason", "Team", "Message", "Ticket", "Contact", "QuickReply", "Queue", "RefreshToken", "Connection", "SystemSetting", "User", "Tenant", "Plan" RESTART IDENTITY CASCADE',
   );
 }
 

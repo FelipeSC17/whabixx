@@ -1,7 +1,8 @@
 import type { Prisma, Ticket } from '@prisma/client';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { authenticate } from '../auth/guards.js';
+import { atLeast, authenticate } from '../auth/guards.js';
+import { pixPayload } from '../services/pix.js';
 import { badRequest, forbidden, notFound } from '../errors.js';
 import { ticketInclude } from '../services/tickets.js';
 import { sendAndStore } from '../services/outbound.js';
@@ -26,7 +27,22 @@ const sendBody = z.object({ body: z.string().trim().min(1).max(4096) });
 const transferBody = z
   .object({ userId: z.number().int().positive().nullable().optional(), queueId: z.number().int().positive().nullable().optional() })
   .refine((b) => b.userId !== undefined || b.queueId !== undefined, 'Informe para quem transferir');
-const closeBody = z.object({ reason: z.string().trim().max(200).optional() });
+const closeBody = z.object({ reason: z.string().trim().max(200).optional(), farewellId: z.number().int().positive().nullable().optional() });
+const pixBody = z.object({ pixKeyId: z.number().int().positive(), amountCents: z.number().int().min(1).max(100_000_000).optional(), note: z.string().trim().max(200).optional() });
+const bulkBody = z.object({
+  filter: z.object({
+    status: z.enum(['PENDING', 'OPEN', 'BOTH']).default('PENDING'),
+    queueId: z.number().int().positive().nullable().optional(),
+    connectionId: z.number().int().positive().nullable().optional(),
+    userId: z.number().int().positive().nullable().optional(),
+    /** Só conversas paradas há mais de X horas. */
+    idleHours: z.number().int().min(0).max(24 * 365).default(0),
+  }),
+  action: z.enum(['close', 'transfer_queue', 'assign_user', 'mark_read']).optional(),
+  queueId: z.number().int().positive().nullable().optional(),
+  userId: z.number().int().positive().nullable().optional(),
+  reason: z.string().trim().max(200).optional(),
+});
 
 const isManager = (req: FastifyRequest) => req.user.role !== 'AGENT';
 
@@ -102,10 +118,8 @@ export async function ticketRoutes(app: FastifyInstance) {
     return page.reverse();
   });
 
-  app.post('/tickets/:id/messages', async (req, reply) => {
-    const { id } = idParam.parse(req.params);
-    const { body } = sendBody.parse(req.body);
-    const t = await load(req, id);
+  /** Mensagem do atendente: envia, registra e assume o atendimento se estava aguardando. */
+  async function sendFromAgent(req: FastifyRequest, t: Awaited<ReturnType<typeof load>>, body: string) {
     if (t.status === 'CLOSED') throw badRequest('TICKET_CLOSED', 'Atendimento encerrado. Reabra para responder.');
     await assertCanAct(req, t);
     const conn = t.connectionId ? await prisma.connection.findUnique({ where: { id: t.connectionId } }) : null;
@@ -123,7 +137,57 @@ export async function ticketRoutes(app: FastifyInstance) {
       ...stopBot,
       ...(t.status === 'PENDING' || !t.userId ? { status: 'OPEN', userId: req.user.sub } : {}),
     });
-    return reply.code(201).send(message);
+    return message;
+  }
+
+  app.post('/tickets/:id/messages', async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const { body } = sendBody.parse(req.body);
+    return reply.code(201).send(await sendFromAgent(req, await load(req, id), body));
+  });
+
+  /** Envia uma chave Pix da empresa (com valor, gera o Pix copia e cola). */
+  app.post('/tickets/:id/pix', async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const b = pixBody.parse(req.body);
+    const key = await prisma.pixKey.findFirst({ where: { id: b.pixKeyId, tenantId: req.user.tenantId } });
+    if (!key) throw notFound('Chave Pix');
+    const t = await load(req, id);
+    const lines = [`💠 *Pagamento via Pix*`, `Chave: ${key.key}`, `Favorecido: ${key.holderName}`];
+    if (b.amountCents) lines.push(`Valor: ${(b.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' ')}`);
+    if (b.note) lines.push(b.note);
+    if (b.amountCents) {
+      const code = pixPayload({ key: key.key, name: key.holderName, city: key.city, amountCents: b.amountCents, txid: `ATD${t.id}` });
+      lines.push('', 'Pix copia e cola:', code);
+    }
+    return reply.code(201).send(await sendFromAgent(req, t, lines.join('\n')));
+  });
+
+  /** Ações em massa (admin): prévia sem `action`; com `action`, executa. */
+  app.post('/tickets/bulk', { preHandler: atLeast('ADMIN') }, async (req) => {
+    const b = bulkBody.parse(req.body);
+    const f = b.filter;
+    const where: Prisma.TicketWhereInput = {
+      tenantId: req.user.tenantId,
+      status: f.status === 'BOTH' ? { in: ['PENDING', 'OPEN'] } : f.status,
+      ...(f.queueId !== undefined ? { queueId: f.queueId } : {}),
+      ...(f.connectionId ? { connectionId: f.connectionId } : {}),
+      ...(f.userId !== undefined ? { userId: f.userId } : {}),
+      ...(f.idleHours ? { lastMessageAt: { lt: new Date(Date.now() - f.idleHours * 3_600_000) } } : {}),
+    };
+    const count = await prisma.ticket.count({ where });
+    if (!b.action) return { count };
+    if (b.action === 'transfer_queue' && b.queueId && !(await prisma.queue.findFirst({ where: { id: b.queueId, tenantId: req.user.tenantId } }))) throw notFound('Fila');
+    if (b.action === 'assign_user' && (!b.userId || !(await prisma.user.findFirst({ where: { id: b.userId, tenantId: req.user.tenantId, isActive: true } })))) throw notFound('Usuário');
+    const ids = (await prisma.ticket.findMany({ where, select: { id: true }, take: 2000 })).map((x) => x.id);
+    const data: Prisma.TicketUncheckedUpdateManyInput =
+      b.action === 'close' ? { status: 'CLOSED', closedAt: new Date(), closeReason: b.reason || 'Encerrado em massa', unreadCount: 0, ...stopBot }
+        : b.action === 'transfer_queue' ? { queueId: b.queueId ?? null, userId: null, status: 'PENDING' }
+          : b.action === 'assign_user' ? { userId: b.userId!, status: 'OPEN', ...stopBot }
+            : { unreadCount: 0 };
+    const r = await prisma.ticket.updateMany({ where: { id: { in: ids } }, data });
+    app.realtime.toTenant(req.user.tenantId, 'tickets:bulk', { action: b.action, count: r.count });
+    return { count: r.count };
   });
 
   app.post('/tickets/:id/accept', async (req) => {
@@ -178,6 +242,17 @@ export async function ticketRoutes(app: FastifyInstance) {
     }
     let ratingRequestedAt: Date | null = null;
     const conn = t.connectionId ? await prisma.connection.findUnique({ where: { id: t.connectionId } }) : null;
+    // Mensagem de despedida escolhida pelo atendente (antes do pedido de avaliação).
+    const { farewellId } = closeBody.parse(req.body);
+    if (farewellId) {
+      const fw = await prisma.farewellMessage.findFirst({ where: { id: farewellId, tenantId: t.tenantId } });
+      if (!fw) throw notFound('Mensagem de despedida');
+      if (conn?.status === 'CONNECTED') {
+        const first = t.contact.name.trim().split(/\s+/)[0] ?? '';
+        const text = fw.body.replace(/\{\{\s*nome\s*\}\}/gi, t.contact.name).replace(/\{\{\s*primeiro_nome\s*\}\}/gi, first);
+        await sendAndStore(app, conn, { ticketId: t.id, number: t.contact.number, body: text, userId: req.user.sub, senderName: 'Despedida' }).catch((e) => req.log.warn({ err: e }, 'falha ao enviar despedida'));
+      }
+    }
     if (settings.ratingEnabled && conn?.status === 'CONNECTED') {
       try {
         await sendAndStore(app, conn, { ticketId: t.id, number: t.contact.number, body: settings.ratingMessage, senderName: 'Sistema' });

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { setCssVar } from 'quasar';
+import { setBrandColor } from './appearance';
 import { api } from '@/api';
 
 /** Marca da plataforma (nome, logo, cor) configurada no Painel SaaS → Marca. */
@@ -31,7 +31,7 @@ export const useBranding = defineStore('branding', {
       }
     },
     apply() {
-      if (this.primaryColor) setCssVar('primary', this.primaryColor);
+      setBrandColor(this.primaryColor);
       if (!document.title.includes('·')) document.title = `${this.appName} | ${this.tagline || 'Atendimento'}`;
     },
   },

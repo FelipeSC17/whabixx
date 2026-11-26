@@ -12,6 +12,23 @@
       </div>
     </div>
 
+    <div v-if="extras.length && !search" class="q-mb-lg">
+      <div class="text-subtitle1 text-weight-bold q-mb-sm">Avaliações e registros</div>
+      <div class="row q-col-gutter-md">
+        <div v-for="e in extras" :key="e.path" class="col-12 col-sm-6 col-lg-4">
+          <q-card class="wb-card report full-height cursor-pointer" tabindex="0" @click="router.push(e.path)" @keyup.enter="router.push(e.path)">
+            <q-card-section class="row no-wrap items-start">
+              <q-icon :name="e.icon" size="22px" color="primary" class="q-mr-md q-mt-xs" />
+              <div class="col">
+                <div class="text-weight-medium">{{ e.label }}</div>
+                <div class="text-caption wb-muted">{{ e.desc }}</div>
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
+      </div>
+    </div>
+
     <div v-for="g in groups" :key="g.name" class="q-mb-lg">
       <div class="text-subtitle1 text-weight-bold q-mb-sm">{{ g.name }}</div>
       <div class="row q-col-gutter-md">
@@ -43,10 +60,15 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { childrenOf } from '@/menu';
+import { useAuth } from '@/stores/auth';
 import { api, errorMessage } from '@/api';
 
 const $q = useQuasar();
 const router = useRouter();
+const auth = useAuth();
+// Telas ligadas a Relatórios no mapa de telas (avaliações, distribuição, registros), exceto as que dependem da Etapa 9.
+const extras = computed(() => childrenOf('/relatorios').filter((e) => e.page && (!e.role || auth.can(e.role)) && !e.props?.reportKey?.includes('chamadas')));
 const catalog = ref([]);
 const loaded = ref(false);
 const search = ref('');

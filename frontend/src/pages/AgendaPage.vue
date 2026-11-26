@@ -9,6 +9,11 @@
         <q-select v-model="userId" :options="filterOptions" emit-value map-options outlined dense clearable label="Profissional" style="min-width: 180px" @update:model-value="load" />
       </div>
       <div class="col-auto">
+        <q-btn flat no-caps color="primary" icon="how_to_reg" label="Recepção" to="/agenda/recepcao" />
+        <q-btn v-if="auth.can('SUPERVISOR')" flat no-caps color="primary" icon="add_link" label="Links" to="/agenda/links" />
+        <q-btn v-if="auth.can('SUPERVISOR')" flat no-caps color="primary" icon="summarize" label="Relatório do dia" to="/agenda/relatorio-dia" />
+      </div>
+      <div class="col-auto">
         <q-btn color="primary" unelevated icon="add" label="Agendar" @click="openNew(new Date())" />
       </div>
     </div>
@@ -59,10 +64,12 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
 import { getSocket } from '@/socket';
+import { useAuth } from '@/stores/auth';
 import AppointmentDialog from '@/components/AppointmentDialog.vue';
 import { apptStatus, fmtTime, todayStr } from '@/utils/dates';
 
 const $q = useQuasar();
+const auth = useAuth();
 const weekStart = ref(startOfWeek(new Date()));
 const items = ref([]);
 const users = ref([]);

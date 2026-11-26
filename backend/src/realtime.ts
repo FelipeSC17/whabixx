@@ -5,11 +5,13 @@ import type { AuthUser } from './auth/guards.js';
 /** Eventos em tempo real e presença (quem está com o Whabixx aberto). */
 export interface Realtime {
   toTenant(tenantId: number, event: string, payload: unknown): void;
+  /** Só para estes usuários (chat interno). */
+  toUsers(userIds: number[], event: string, payload: unknown): void;
   /** Usuários da empresa com o sistema aberto agora. */
   onlineUsers(tenantId: number): number[];
 }
 
-export const noopRealtime = (): Realtime => ({ toTenant: () => {}, onlineUsers: () => [] });
+export const noopRealtime = (): Realtime => ({ toTenant: () => {}, toUsers: () => {}, onlineUsers: () => [] });
 
 /** Liga o Socket.IO ao servidor HTTP do Fastify. Autentica pelo mesmo token de acesso da API. */
 export function attachSocket(app: FastifyInstance) {
@@ -34,6 +36,7 @@ export function attachSocket(app: FastifyInstance) {
   io.on('connection', (socket) => {
     const user = socket.data.user as AuthUser;
     socket.join(`tenant:${user.tenantId}`);
+    socket.join(`user:${user.sub}`);
     const users = presence.get(user.tenantId) ?? new Map<number, number>();
     presence.set(user.tenantId, users);
     users.set(user.sub, (users.get(user.sub) ?? 0) + 1);
@@ -46,6 +49,9 @@ export function attachSocket(app: FastifyInstance) {
 
   app.realtime.toTenant = (tenantId, event, payload) => {
     io.to(`tenant:${tenantId}`).emit(event, payload);
+  };
+  app.realtime.toUsers = (userIds, event, payload) => {
+    if (userIds.length) io.to(userIds.map((id) => `user:${id}`)).emit(event, payload);
   };
   app.realtime.onlineUsers = (tenantId) => [...(presence.get(tenantId)?.keys() ?? [])];
   app.addHook('onClose', async () => {

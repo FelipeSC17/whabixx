@@ -8,9 +8,13 @@ import 'quasar/src/css/index.sass';
 import './css/app.scss';
 import App from './App.vue';
 import { router } from './router';
+import { applyAppearance } from './stores/appearance';
 
 createApp(App)
   .use(createPinia())
   .use(Quasar, { plugins: { Notify, Dialog, Loading }, lang: quasarLang })
   .use(router)
   .mount('#app');
+
+// Tema e cor escolhidos pela pessoa (Aparência).
+applyAppearance();

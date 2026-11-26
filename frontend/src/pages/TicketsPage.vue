@@ -124,6 +124,9 @@
                 </q-list>
               </q-menu>
             </q-input>
+            <q-btn round flat color="primary" icon="pix" aria-label="Enviar chave Pix" @click="openPix">
+              <q-tooltip>Enviar chave Pix</q-tooltip>
+            </q-btn>
             <q-btn v-if="aiAvailable" round flat color="primary" icon="auto_awesome" aria-label="Sugerir resposta com IA" :loading="suggesting" @click="suggest">
               <q-tooltip>Sugerir resposta com IA</q-tooltip>
             </q-btn>
@@ -149,6 +152,29 @@
       </q-card>
     </q-dialog>
 
+    <!-- Pix -->
+    <q-dialog v-model="pixDialog">
+      <q-card class="wb-card" style="width: 420px; max-width: 95vw">
+        <q-card-section class="text-h6">Enviar Pix</q-card-section>
+        <q-card-section class="q-gutter-md">
+          <div v-if="!pixKeys.length" class="wb-muted">
+            Nenhuma chave Pix cadastrada.
+            <router-link v-if="auth.can('ADMIN')" to="/chaves-pix">Cadastrar agora</router-link>
+            <span v-else>Peça ao administrador para cadastrar em Cadastros → Chaves Pix.</span>
+          </div>
+          <template v-else>
+            <q-select v-model="pix.keyId" :options="pixKeys.map((k) => ({ value: k.id, label: `${k.label} — ${k.key}` }))" emit-value map-options outlined label="Chave" />
+            <q-input v-model="pix.amount" outlined label="Valor (opcional)" prefix="R$" inputmode="decimal" hint="Com valor, o cliente recebe também o Pix copia e cola" />
+            <q-input v-model="pix.note" outlined label="Observação (opcional)" placeholder="Ex.: referente ao pedido 123" />
+          </template>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Cancelar" v-close-popup />
+          <q-btn color="primary" unelevated icon="send" label="Enviar" :loading="sendingPix" :disable="!pix.keyId" @click="sendPix" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <!-- Encerrar -->
     <q-dialog v-model="closeDialog">
       <q-card class="wb-card" style="width: 400px; max-width: 95vw">
@@ -157,6 +183,8 @@
           <q-select v-model="closeReason" :options="reasonOptions" outlined use-input fill-input hide-selected input-debounce="0"
             new-value-mode="add-unique" :label="requireReason ? 'Motivo (obrigatório)' : 'Motivo (opcional)'"
             hint="Escolha da lista ou digite e tecle Enter" @filter="filterReasons" />
+          <q-select v-model="farewellId" :options="farewellOptions" emit-value map-options outlined label="Mensagem de despedida" class="q-mt-md" />
+          <div v-if="farewellPreview" class="farewell-preview q-mt-sm">{{ farewellPreview }}</div>
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat label="Cancelar" v-close-popup />
@@ -360,14 +388,59 @@ async function doTransfer() {
     if (payload.userId !== auth.user.id && !isManager.value) select(null);
   }
 }
+// ---------- Pix ----------
+const pixDialog = ref(false);
+const pixKeys = ref([]);
+const pix = ref({ keyId: null, amount: '', note: '' });
+const sendingPix = ref(false);
+async function openPix() {
+  pix.value = { keyId: null, amount: '', note: '' };
+  pixDialog.value = true;
+  try {
+    pixKeys.value = (await api.get('/pix-keys')).data;
+    pix.value.keyId = pixKeys.value[0]?.id ?? null;
+  } catch (e) {
+    fail(e);
+  }
+}
+async function sendPix() {
+  const raw = String(pix.value.amount || '').replace(/\./g, '').replace(',', '.').trim();
+  const amountCents = raw ? Math.round(Number(raw) * 100) : undefined;
+  if (raw && (!amountCents || amountCents <= 0)) return $q.notify({ type: 'warning', message: 'Valor inválido. Use, por exemplo, 45,90' });
+  sendingPix.value = true;
+  try {
+    const { data } = await api.post(`/tickets/${ticket.value.id}/pix`, { pixKeyId: pix.value.keyId, amountCents, note: pix.value.note || undefined });
+    if (!messages.value.some((m) => m.id === data.id)) messages.value.push(data);
+    scrollBottom();
+    pixDialog.value = false;
+  } catch (e) {
+    fail(e);
+  } finally {
+    sendingPix.value = false;
+  }
+}
+
+// ---------- Despedida ----------
+const farewells = ref([]);
+const farewellId = ref(null);
+const farewellOptions = computed(() => [{ value: null, label: 'Não enviar despedida' }, ...farewells.value.map((f) => ({ value: f.id, label: f.isDefault ? `${f.title} (padrão)` : f.title }))]);
+const farewellPreview = computed(() => {
+  const f = farewells.value.find((x) => x.id === farewellId.value);
+  if (!f || !ticket.value) return '';
+  const name = ticket.value.contact.name;
+  return f.body.replace(/\{\{\s*nome\s*\}\}/gi, name).replace(/\{\{\s*primeiro_nome\s*\}\}/gi, name.trim().split(/\s+/)[0]);
+});
+
 async function openClose() {
   closeReason.value = null;
   closeDialog.value = true;
   try {
-    const [r, s] = await Promise.all([api.get('/closing-reasons', { params: { active: 'true' } }), api.get('/tenant-settings')]);
+    const [r, s, fw] = await Promise.all([api.get('/closing-reasons', { params: { active: 'true' } }), api.get('/tenant-settings'), api.get('/farewells')]);
     reasons.value = r.data.map((x) => x.name);
     reasonOptions.value = reasons.value;
     requireReason.value = s.data.requireCloseReason;
+    farewells.value = fw.data;
+    farewellId.value = fw.data.find((f) => f.isDefault)?.id ?? null;
   } catch (e) {
     fail(e);
   }
@@ -393,7 +466,7 @@ function onContact(contact) {
   if (ticket.value?.contact.id === contact.id) ticket.value = { ...ticket.value, contact };
 }
 async function doClose() {
-  if (await act('close', { reason: closeReason.value || undefined })) {
+  if (await act('close', { reason: closeReason.value || undefined, farewellId: farewellId.value || undefined })) {
     closeDialog.value = false;
     closeReason.value = null;
     $q.notify({ type: 'positive', message: 'Atendimento encerrado' });
@@ -427,6 +500,7 @@ onMounted(() => {
   socket.on('ticket:update', onTicket);
   socket.on('message:new', onMessage);
   socket.on('contact:update', onContact);
+  socket.on('tickets:bulk', loadList);
   api.get('/tags').then((r) => (tags.value = r.data)).catch(() => {});
   api.get('/ai/status').then((r) => (aiAvailable.value = r.data.available)).catch(() => {});
   loadList();
@@ -437,6 +511,7 @@ onBeforeUnmount(() => {
   socket.off('ticket:update', onTicket);
   socket.off('message:new', onMessage);
   socket.off('contact:update', onContact);
+  socket.off('tickets:bulk', loadList);
 });
 
 watch([tab, search, tagFilter], () => {
@@ -456,6 +531,7 @@ watch(selectedId, openTicket);
 .bubble.mine { background: #e5dcff; border-bottom-right-radius: 4px; }
 .bubble.theirs { background: #fff; border-bottom-left-radius: 4px; }
 .bubble .body { white-space: pre-wrap; word-break: break-word; }
-.composer { background: #fff; border-top: 1px solid #e6e8f0; }
+.composer { background: var(--wb-surface, #fff); border-top: 1px solid #e6e8f0; }
+.farewell-preview { background: #e8f7ee; color: #1d3b2a; border-radius: 4px 12px 12px 12px; padding: 8px 12px; white-space: pre-wrap; font-size: 13px; }
 @media (max-width: 1023px) { .ticket-list { width: 100%; } }
 </style>

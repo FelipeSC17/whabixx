@@ -18,6 +18,8 @@ const ENTITIES: Record<string, { label: string; model?: string; field?: string }
   tasks: { label: 'Tarefa', model: 'task', field: 'title' },
   teams: { label: 'Equipe', model: 'team', field: 'name' },
   users: { label: 'Usuário', model: 'user', field: 'name' },
+  'pix-keys': { label: 'Chave Pix', model: 'pixKey', field: 'label' },
+  farewells: { label: 'Mensagem de despedida', model: 'farewellMessage', field: 'title' },
   'wa-links': { label: 'Link de WhatsApp', model: 'waLink', field: 'title' },
   'tenant-settings': { label: 'Configurações da empresa' },
 };

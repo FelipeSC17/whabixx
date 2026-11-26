@@ -88,7 +88,7 @@ export async function contactRoutes(app: FastifyInstance) {
       : await prisma.connection.findFirst({ where: { tenantId: req.user.tenantId }, orderBy: [{ isDefault: 'desc' }, { id: 'asc' }] });
     if (!conn) throw badRequest('NO_CONNECTION', 'Cadastre uma conexão de WhatsApp antes de iniciar conversas');
     const t = await prisma.ticket.create({
-      data: { tenantId: req.user.tenantId, contactId: contact.id, connectionId: conn.id, status: 'OPEN', userId: req.user.sub },
+      data: { tenantId: req.user.tenantId, contactId: contact.id, connectionId: conn.id, status: 'OPEN', userId: req.user.sub, origin: 'ACTIVE' },
       include: ticketInclude,
     });
     app.realtime.toTenant(t.tenantId, 'ticket:update', t);

@@ -67,7 +67,7 @@ export async function ingestMessage(
 
   const isNewTicket = !ticket;
   if (!ticket) {
-    ticket = await prisma.ticket.create({ data: { tenantId: conn.tenantId, contactId: contact.id, connectionId: conn.id } });
+    ticket = await prisma.ticket.create({ data: { tenantId: conn.tenantId, contactId: contact.id, connectionId: conn.id, origin: ev.fromMe ? 'ACTIVE' : 'RECEPTIVE' } });
   }
 
   const message = await prisma.message.create({

@@ -22,7 +22,7 @@ export async function sendToContact(app: FastifyInstance, conn: Connection, cont
   let ticket = await prisma.ticket.findFirst({ where: { contactId: contact.id, status: { in: ['PENDING', 'OPEN'] } }, orderBy: { id: 'desc' } });
   if (!ticket) {
     ticket = await prisma.ticket.create({
-      data: { tenantId: contact.tenantId, contactId: contact.id, connectionId: conn.id, status: 'CLOSED', closedAt: new Date(), closeReason: 'Envio automático' },
+      data: { tenantId: contact.tenantId, contactId: contact.id, connectionId: conn.id, origin: 'ACTIVE', status: 'CLOSED', closedAt: new Date(), closeReason: 'Envio automático' },
     });
   }
   const message = await sendAndStore(app, conn, { ticketId: ticket.id, number: contact.number, body, senderName, userId: userId ?? null });
