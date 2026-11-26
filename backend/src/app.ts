@@ -21,6 +21,8 @@ import { ruleRoutes } from './modules/rules.routes.js';
 import { knowledgeRoutes } from './modules/knowledge.routes.js';
 import { campaignRoutes } from './modules/campaigns.routes.js';
 import { crmRoutes } from './modules/crm.routes.js';
+import { reportRoutes } from './modules/reports.routes.js';
+import { registerAudit } from './services/audit.js';
 import { agendaRoutes, publicBookingRoutes } from './modules/agenda.routes.js';
 import { makeAiClient, type AiClient } from './services/ai.js';
 import { noopRealtime, type Realtime } from './realtime.js';
@@ -93,6 +95,7 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
     return reply.code(500).send({ code: 'INTERNAL', message: 'Erro interno' });
   });
 
+  registerAudit(app);
   app.get('/health', async () => ({ status: 'ok' }));
   await app.register(authRoutes);
   await app.register(userRoutes);
@@ -110,5 +113,6 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(crmRoutes);
   await app.register(agendaRoutes);
   await app.register(publicBookingRoutes);
+  await app.register(reportRoutes);
   return app;
 }

@@ -8,6 +8,7 @@ const page = (name) => pages[`./pages/${name}.vue`];
 const appRoutes = allItems.map((item) => ({
   path: item.path,
   component: item.page ? page(item.page) : page('ComingSoonPage'),
+  props: item.props ?? false,
   meta: { role: item.role, label: item.label, stage: item.stage },
 }));
 
@@ -20,7 +21,11 @@ export const router = createRouter({
     {
       path: '/',
       component: () => import('./layouts/MainLayout.vue'),
-      children: [{ path: '', redirect: '/home' }, ...appRoutes],
+      children: [
+        { path: '', redirect: '/home' },
+        ...appRoutes,
+        { path: '/relatorios/:key', component: page('ReportViewPage'), meta: { role: 'SUPERVISOR', label: 'Relatório' } },
+      ],
     },
     { path: '/:pathMatch(.*)*', component: page('NotFoundPage'), meta: { public: true } },
   ],

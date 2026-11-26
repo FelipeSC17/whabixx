@@ -63,8 +63,12 @@ export const menu = [
   {
     title: 'Relatórios',
     items: [
-      { path: '/relatorios', label: 'Relatórios', icon: 'insights', stage: 7, role: 'SUPERVISOR' },
+      { path: '/relatorios', label: 'Relatórios', icon: 'insights', page: 'ReportsPage', stage: 7, role: 'SUPERVISOR' },
+      { path: '/relatorio-distribuicao-automatica', label: 'Distribuição automática', icon: 'shuffle', page: 'ReportViewPage', props: { reportKey: 'distribuicao-automatica' }, stage: 7, role: 'SUPERVISOR' },
+      { path: '/relatorio-chamadas', label: 'Ligações', icon: 'call', page: 'ReportViewPage', props: { reportKey: 'chamadas' }, stage: 7, role: 'SUPERVISOR' },
       { path: '/avaliacoes', label: 'Avaliações', icon: 'star_rate', page: 'RatingsPage', stage: 3, role: 'SUPERVISOR' },
+      { path: '/logdelecao', label: 'Registro de exclusões', icon: 'delete_sweep', page: 'AuditLogPage', props: { action: 'DELETE' }, stage: 7, role: 'ADMIN' },
+      { path: '/logupdate', label: 'Registro de alterações', icon: 'history_edu', page: 'AuditLogPage', props: { action: 'UPDATE' }, stage: 7, role: 'ADMIN' },
     ],
   },
   {

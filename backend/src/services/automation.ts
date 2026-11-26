@@ -180,6 +180,7 @@ export async function autoAssign(app: FastifyInstance, ticketId: number) {
   const { count } = await prisma.ticket.updateMany({ where: { id: ticket.id, status: 'PENDING', userId: null }, data: { userId: chosen, status: 'OPEN' } });
   if (!count) return;
   await saveTenantSettings(prisma, ticket.tenantId, { lastAssignedUserId: chosen });
+  await prisma.assignmentLog.create({ data: { tenantId: ticket.tenantId, ticketId: ticket.id, userId: chosen, mode: settings.autoAssign } });
   const updated = await prisma.ticket.findUniqueOrThrow({ where: { id: ticket.id }, include: ticketInclude });
   app.realtime.toTenant(ticket.tenantId, 'ticket:update', updated);
 }

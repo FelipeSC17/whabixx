@@ -27,6 +27,10 @@ export async function sendAndStore(
       senderName: opts.senderName ?? null,
     },
   });
+  // Resposta de um atendente: marca a primeira resposta humana do atendimento.
+  if (opts.userId) {
+    await app.prisma.ticket.updateMany({ where: { id: opts.ticketId, firstResponseAt: null }, data: { firstResponseAt: message.createdAt } });
+  }
   app.realtime.toTenant(conn.tenantId, 'message:new', { ticketId: opts.ticketId, message });
   return message;
 }

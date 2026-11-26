@@ -219,6 +219,8 @@ model Ticket {
   botNodeId            String?
   botRetries           Int          @default(0)
   outOfHoursNotifiedAt DateTime?
+  /// Primeira resposta de um humano (atendente no Whabixx ou pelo celular).
+  firstResponseAt      DateTime?
   rating               Rating?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
@@ -603,4 +605,39 @@ model Appointment {
 
   @@index([tenantId, startAt])
   @@index([status, startAt])
+}
+
+// ---------------- Etapa 7: relatórios e registros ----------------
+
+/// Cada atendimento entregue pela distribuição automática.
+model AssignmentLog {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  ticketId  Int
+  userId    Int
+  /// least_busy | round_robin
+  mode      String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+/// Quem apagou ou alterou o quê (telas de log de exclusão e de alteração).
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  userId    Int?
+  userName  String?
+  /// DELETE | UPDATE
+  action    String
+  /// Tipo do registro, ex.: "Contato".
+  entity    String
+  entityId  Int?
+  /// Nome do registro no momento da ação.
+  label     String?
+  /// Campos enviados na alteração (sem senhas ou chaves).
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, action, createdAt])
 }

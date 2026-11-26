@@ -81,6 +81,8 @@ export async function ingestMessage(
       createdAt: new Date(ev.timestamp || Date.now()),
     },
   });
+  // Respondido pelo celular da empresa: conta como primeira resposta humana.
+  if (ev.fromMe) await prisma.ticket.updateMany({ where: { id: ticket.id, firstResponseAt: null }, data: { firstResponseAt: message.createdAt } });
   const updated = await prisma.ticket.update({
     where: { id: ticket.id },
     data: {
