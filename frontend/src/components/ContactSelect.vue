@@ -22,6 +22,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { api } from '@/api';
+import { fmtAddress } from '@/utils/format';
 
 const props = defineProps({
   modelValue: { type: Number, default: null },
@@ -31,7 +32,7 @@ const props = defineProps({
   dense: Boolean,
 });
 const emit = defineEmits(['update:modelValue']);
-const opt = (c) => ({ value: c.id, label: `${c.name} (+${c.number})` });
+const opt = (c) => ({ value: c.id, label: `${c.name} (${fmtAddress(c.number)})` });
 const options = ref(props.initial ? [opt(props.initial)] : []);
 watch(
   () => props.initial,

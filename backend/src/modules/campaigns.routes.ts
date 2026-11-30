@@ -97,10 +97,14 @@ export async function campaignRoutes(app: FastifyInstance) {
   app.post('/campaigns', { preHandler: atLeast('SUPERVISOR') }, async (req, reply) => {
     const data = campaignBody.parse(req.body);
     const tenantId = req.user.tenantId;
-    if (!(await prisma.connection.findFirst({ where: { id: data.connectionId, tenantId } }))) throw notFound('Conexão');
+    const conn = await prisma.connection.findFirst({ where: { id: data.connectionId, tenantId } });
+    if (!conn) throw notFound('Conexão');
+    if (!['WUZAPI', 'EVOLUTION'].includes(conn.provider)) throw badRequest('NOT_WHATSAPP', 'Campanhas são enviadas por uma conexão de WhatsApp');
     const contacts = await prisma.contact.findMany({
       where: {
         tenantId,
+        // Só contatos de WhatsApp (os do Telegram e do chat do site não recebem disparos).
+        NOT: [{ number: { startsWith: 'tg:' } }, { number: { startsWith: 'web:' } }],
         OR: [
           ...(data.tagIds.length ? [{ tags: { some: { id: { in: data.tagIds }, tenantId } } }] : []),
           ...(data.contactIds.length ? [{ id: { in: data.contactIds } }] : []),

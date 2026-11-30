@@ -20,6 +20,10 @@ const ENTITIES: Record<string, { label: string; model?: string; field?: string }
   users: { label: 'Usuário', model: 'user', field: 'name' },
   'pix-keys': { label: 'Chave Pix', model: 'pixKey', field: 'label' },
   farewells: { label: 'Mensagem de despedida', model: 'farewellMessage', field: 'title' },
+  'tracking-links': { label: 'Link rastreável', model: 'trackingLink', field: 'name' },
+  'lead-forms': { label: 'Formulário', model: 'leadForm', field: 'title' },
+  leads: { label: 'Lead' },
+  'api-tokens': { label: 'Chave da API', model: 'apiToken', field: 'name' },
   'wa-links': { label: 'Link de WhatsApp', model: 'waLink', field: 'title' },
   'tenant-settings': { label: 'Configurações da empresa' },
 };

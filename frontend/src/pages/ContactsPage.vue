@@ -59,6 +59,7 @@ import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
+import { fmtAddress } from '@/utils/format';
 import { useAuth } from '@/stores/auth';
 
 const $q = useQuasar();
@@ -74,7 +75,7 @@ const form = ref({});
 const pagination = ref({ page: 1, rowsPerPage: 30, rowsNumber: 0 });
 const columns = [
   { name: 'name', label: 'Nome', field: 'name', align: 'left' },
-  { name: 'number', label: 'WhatsApp', field: 'number', format: (v) => `+${v}`, align: 'left' },
+  { name: 'number', label: 'Canal / WhatsApp', field: 'number', format: (v) => fmtAddress(v), align: 'left' },
   { name: 'email', label: 'E-mail', field: 'email', align: 'left' },
   { name: 'tags', label: 'Etiquetas', field: 'tags', align: 'left' },
   { name: 'actions', label: '', field: 'id', align: 'right' },

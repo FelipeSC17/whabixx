@@ -172,7 +172,11 @@ export async function platformRoutes(app: FastifyInstance) {
       const list = await prisma.announcement.findMany({ orderBy: { id: 'desc' }, include: { _count: { select: { reads: true } } } });
       return list;
     });
-    s.post('/saas/announcements', async (req, reply) => reply.code(201).send(await prisma.announcement.create({ data: annBody.parse(req.body) })));
+    // A data de início vem do servidor da aplicação (o relógio do banco pode estar alguns segundos adiantado).
+    s.post('/saas/announcements', async (req, reply) => {
+      const b = annBody.parse(req.body);
+      return reply.code(201).send(await prisma.announcement.create({ data: { ...b, startsAt: b.startsAt ?? new Date() } }));
+    });
     s.put('/saas/announcements/:id', async (req) => {
       const { id } = idParam.parse(req.params);
       if (!(await prisma.announcement.findUnique({ where: { id } }))) throw notFound('Comunicado');

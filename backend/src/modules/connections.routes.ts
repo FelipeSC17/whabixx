@@ -1,24 +1,35 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import type { Connection, ConnectionStatus } from '@prisma/client';
+import type { Connection, Prisma } from '@prisma/client';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { atLeast, authenticate } from '../auth/guards.js';
 import { badRequest, notFound } from '../errors.js';
-import { PROVIDERS } from '../providers/registry.js';
-import type { InstanceRef, LinkStatus, ProviderName } from '../providers/types.js';
-import { ingestMessage } from '../services/tickets.js';
-import { sendAndStore } from '../services/outbound.js';
-import { onCustomerMessage } from '../services/automation.js';
+import { CHANNELS } from '../providers/registry.js';
+import type { InstanceRef, ProviderName } from '../providers/types.js';
+import { fromLink, handleProviderEvents, webchatDefaults } from '../services/channels.js';
 
 const createBody = z.object({
   name: z.string().trim().min(1).max(60),
-  provider: z.enum(PROVIDERS as [string, ...string[]]),
+  provider: z.enum(CHANNELS as [string, ...string[]]),
+  /** Telegram: token do bot (do @BotFather). */
+  botToken: z.string().trim().regex(/^\d{5,}:[\w-]{20,}$/, 'Token do bot inválido (copie do @BotFather)').optional(),
 });
+const webchatSettings = z.object({
+  title: z.string().trim().min(1).max(60),
+  subtitle: z.string().trim().max(80),
+  welcome: z.string().trim().max(500),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  position: z.enum(['left', 'right']),
+  askName: z.boolean(),
+  askPhone: z.boolean(),
+}).partial();
 const updateBody = z.object({
   name: z.string().trim().min(1).max(60).optional(),
   isDefault: z.boolean().optional(),
   /** Chatbot que atende as conversas novas desta conexão (null = nenhum). */
   chatFlowId: z.number().int().positive().nullable().optional(),
+  /** Chat do site: aparência e textos. */
+  settings: webchatSettings.optional(),
 });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const sendBody = z.object({
@@ -34,11 +45,10 @@ const hookParams = z.object({
 /** O que a API devolve: nunca expõe credenciais da instância nem o segredo do webhook. */
 export function publicConnection(c: Connection) {
   const { instanceToken: _t, webhookSecret: _s, instanceKey: _k, ...rest } = c;
-  return rest;
+  // O chat do site precisa da chave pública para o código de instalação; o cursor interno do Telegram não sai.
+  const settings = c.provider === 'TELEGRAM' ? { mode: (c.settings as { mode?: string })?.mode } : c.settings;
+  return { ...rest, settings, ...(c.provider === 'WEBCHAT' ? { widgetKey: c.instanceKey } : {}) };
 }
-
-const fromLink = (s: LinkStatus, hasQr: boolean): ConnectionStatus =>
-  s === 'CONNECTED' ? 'CONNECTED' : hasQr ? 'QRCODE' : s === 'CONNECTING' ? 'CONNECTING' : 'DISCONNECTED';
 
 const safeEqual = (a: string, b: string) => {
   const x = Buffer.from(a);
@@ -71,32 +81,7 @@ export async function connectionRoutes(app: FastifyInstance) {
     }
     const provider = await providers.get(c.provider as ProviderName).catch(() => null);
     if (!provider) return reply.code(202).send();
-    for (const ev of provider.parseWebhook(req.body)) {
-      if (ev.type === 'qr') {
-        await prisma.connection.update({ where: { id: c.id }, data: { status: 'QRCODE', qrCode: ev.qr } });
-      } else if (ev.type === 'status') {
-        await prisma.connection.update({
-          where: { id: c.id },
-          data: {
-            status: fromLink(ev.status, false),
-            ...(ev.status !== 'CONNECTING' ? { qrCode: null } : {}),
-            ...(ev.phone ? { phone: ev.phone } : {}),
-          },
-        });
-      }
-      else if (ev.type === 'message') {
-        await ingestMessage(
-          {
-            prisma,
-            realtime: app.realtime,
-            send: (conn, opts) => sendAndStore(app, conn, opts),
-            afterCustomerMessage: (ticketId, text, isNew) => onCustomerMessage(app, c, ticketId, text, isNew),
-          },
-          c,
-          ev,
-        );
-      }
-    }
+    await handleProviderEvents(app, c, provider.parseWebhook(req.body));
     return reply.code(200).send({ ok: true });
   });
 
@@ -119,6 +104,7 @@ export async function connectionRoutes(app: FastifyInstance) {
       if (tenant._count.connections >= tenant.plan.maxConnections) {
         throw badRequest('PLAN_CONNECTION_LIMIT', `O plano permite no máximo ${tenant.plan.maxConnections} conexões`);
       }
+      if (providerName === 'TELEGRAM' && !body.botToken) throw badRequest('BOT_TOKEN_REQUIRED', 'Informe o token do bot do Telegram');
       const provider = await providers.get(providerName);
       const conn = await prisma.connection.create({
         data: {
@@ -132,10 +118,16 @@ export async function connectionRoutes(app: FastifyInstance) {
       });
       try {
         const webhook = `${config.PUBLIC_API_URL.replace(/\/+$/, '')}/webhooks/${providerName}/${conn.id}/${conn.webhookSecret}`;
-        const { secret } = await provider.createInstance(conn.instanceKey, webhook);
+        const res = await provider.createInstance(conn.instanceKey, webhook, { token: body.botToken });
+        const settings = providerName === 'WEBCHAT' ? webchatDefaults : res.settings ?? {};
         const saved = await prisma.connection.update({
           where: { id: conn.id },
-          data: { instanceToken: secret ? cipher.encrypt(secret) : null },
+          data: {
+            instanceToken: res.secret ? cipher.encrypt(res.secret) : null,
+            settings: settings as Prisma.InputJsonValue,
+            ...(res.status ? { status: fromLink(res.status, false) } : {}),
+            ...(res.phone ? { phone: res.phone } : {}),
+          },
         });
         return reply.code(201).send(publicConnection(saved));
       } catch (e) {
@@ -154,7 +146,10 @@ export async function connectionRoutes(app: FastifyInstance) {
       if (body.isDefault) {
         await prisma.connection.updateMany({ where: { tenantId: c.tenantId }, data: { isDefault: false } });
       }
-      return publicConnection(await prisma.connection.update({ where: { id }, data: body }));
+      const { settings, ...rest } = body;
+      const data: Prisma.ConnectionUpdateInput = { ...rest };
+      if (settings && c.provider === 'WEBCHAT') data.settings = { ...webchatDefaults, ...((c.settings ?? {}) as object), ...settings };
+      return publicConnection(await prisma.connection.update({ where: { id }, data }));
     });
 
     r.delete('/connections/:id', { preHandler: atLeast('ADMIN') }, async (req, reply) => {

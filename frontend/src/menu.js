@@ -55,7 +55,7 @@ export const pages = [
   { path: '/automacao-regras', label: 'Regras de automação', icon: 'rule', page: 'AutomationRulesPage', stage: 4, role: 'ADMIN', parent: '/automacao', desc: 'Ações automáticas por palavra-chave' },
   { path: '/automacao-historico', label: 'Histórico de automações', icon: 'history', page: 'AutomationHistoryPage', stage: 4, role: 'SUPERVISOR', parent: '/automacao', desc: 'O que as regras fizeram e quando' },
   { path: '/baseconhecimento', label: 'Base de conhecimento e IA', icon: 'auto_awesome', page: 'KnowledgePage', stage: 4, role: 'ADMIN', parent: '/automacao', desc: 'Respostas sugeridas por inteligência artificial' },
-  { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Envie mensagens a partir de outros sistemas' },
+  { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', page: 'ApiPage', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Envie mensagens a partir de outros sistemas' },
   { path: '/sms/creditos', label: 'Créditos de SMS', icon: 'sms', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Compra e saldo de SMS' },
   { path: '/sms/historico', label: 'Histórico de SMS', icon: 'textsms', stage: 9, role: 'SUPERVISOR', parent: '/automacao', desc: 'SMS enviados' },
 
@@ -63,7 +63,9 @@ export const pages = [
   { path: '/campanhas', label: 'Disparos', icon: 'campaign', page: 'CampaignsPage', stage: 5, role: 'SUPERVISOR', parent: '/marketing', desc: 'Mensagem para muitos contatos, com intervalo seguro' },
   { path: '/agendamentos-campanha', redirect: '/agendamentos', label: 'Mensagens agendadas', icon: 'schedule_send', stage: 5, parent: '/marketing', desc: 'Lembretes e avisos com data e hora' },
   { path: '/link', label: 'Links de WhatsApp', icon: 'add_link', page: 'WaLinksPage', stage: 8, role: 'SUPERVISOR', parent: '/marketing', desc: 'Link curto e QR code que abrem a conversa' },
-  { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'De onde vêm os clientes' },
+  { path: '/tracking-links', label: 'Links rastreáveis', icon: 'link', page: 'TrackingLinksPage', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'Cliques por origem e aparelho, com marcações de campanha' },
+  { path: '/formularios', label: 'Formulários', icon: 'dynamic_form', page: 'LeadFormsPage', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'Páginas de cadastro que viram leads e contatos' },
+  { path: '/leads', label: 'Leads', icon: 'person_search', page: 'LeadsPage', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'Quem preencheu seus formulários' },
 
   // ----- Painel SaaS (dono da plataforma) -----
   { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },

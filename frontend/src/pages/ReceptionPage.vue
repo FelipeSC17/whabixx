@@ -32,7 +32,7 @@
           </q-item-section>
           <q-item-section>
             <q-item-label class="text-weight-medium">{{ a.contact?.name || 'Sem contato' }}</q-item-label>
-            <q-item-label caption>{{ a.title }}<span v-if="a.user"> · {{ a.user.name }}</span><span v-if="a.contact"> · +{{ a.contact.number }}</span></q-item-label>
+            <q-item-label caption>{{ a.title }}<span v-if="a.user"> · {{ a.user.name }}</span><span v-if="a.contact"> · {{ fmtAddress(a.contact.number) }}</span></q-item-label>
             <q-item-label v-if="a.notes" caption class="notes">{{ a.notes }}</q-item-label>
           </q-item-section>
           <q-item-section side>
@@ -66,6 +66,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
+import { fmtAddress } from '@/utils/format';
 import { getSocket } from '@/socket';
 import AppointmentDialog from '@/components/AppointmentDialog.vue';
 import { apptStatus, fmtTime, parseDay, todayStr } from '@/utils/dates';

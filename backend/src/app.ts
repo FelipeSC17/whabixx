@@ -25,6 +25,8 @@ import { reportRoutes } from './modules/reports.routes.js';
 import { billingRoutes } from './modules/billing.routes.js';
 import { platformRoutes } from './modules/platform.routes.js';
 import { workspaceRoutes } from './modules/workspace.routes.js';
+import { webchatRoutes } from './modules/webchat.routes.js';
+import { growthRoutes } from './modules/growth.routes.js';
 import { registerAudit } from './services/audit.js';
 import { agendaRoutes, publicBookingRoutes } from './modules/agenda.routes.js';
 import { makeAiClient, type AiClient } from './services/ai.js';
@@ -51,7 +53,7 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   app.decorate('config', opts.config);
   const cipher = makeCipher(opts.config.APP_ENCRYPTION_KEY);
   app.decorate('cipher', cipher);
-  app.decorate('providers', makeProviderRegistry(opts.prisma, cipher));
+  app.decorate('providers', makeProviderRegistry(opts.prisma, cipher, { telegramApiUrl: opts.config.TELEGRAM_API_URL }));
   app.decorate('realtime', noopRealtime());
   app.decorate('aiFactory', () => makeAiClient(opts.prisma, cipher));
 
@@ -120,5 +122,7 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(billingRoutes);
   await app.register(platformRoutes);
   await app.register(workspaceRoutes);
+  await app.register(webchatRoutes);
+  await app.register(growthRoutes);
   return app;
 }

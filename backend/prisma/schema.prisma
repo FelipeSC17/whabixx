@@ -83,6 +83,8 @@ model Tenant {
 enum ConnectionProvider {
   WUZAPI
   EVOLUTION
+  TELEGRAM
+  WEBCHAT
 }
 
 enum ConnectionStatus {
@@ -112,6 +114,8 @@ model Connection {
   /// Chatbot que recebe as conversas novas desta conexão.
   chatFlowId    Int?
   chatFlow      ChatFlow?          @relation(fields: [chatFlowId], references: [id], onDelete: SetNull)
+  /// Ajustes do canal (ex.: aparência do chat do site, modo do Telegram).
+  settings      Json               @default("{}")
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
   tickets       Ticket[]
@@ -817,4 +821,80 @@ model ChatMessage {
   createdAt DateTime @default(now())
 
   @@index([roomId, createdAt])
+}
+
+// ---------------- Etapa 9.1: API, links rastreáveis, formulários ----------------
+
+/// Chave de acesso à API de mensagens (guardada só o hash).
+model ApiToken {
+  id         Int       @id @default(autoincrement())
+  tenantId   Int
+  name       String
+  tokenHash  String    @unique
+  /// Começo da chave, para reconhecer na lista (ex.: wbx_ab12…).
+  prefix     String
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([tenantId])
+}
+
+/// Link rastreável: conta cliques e manda para o destino.
+model TrackingLink {
+  id          Int             @id @default(autoincrement())
+  tenantId    Int
+  slug        String          @unique
+  name        String
+  destination String
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  createdAt   DateTime        @default(now())
+  clicks      TrackingClick[]
+
+  @@index([tenantId])
+}
+
+model TrackingClick {
+  id        Int          @id @default(autoincrement())
+  linkId    Int
+  link      TrackingLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  referer   String?
+  device    String?
+  createdAt DateTime     @default(now())
+
+  @@index([linkId, createdAt])
+}
+
+/// Formulário público de captura (/f/:slug).
+model LeadForm {
+  id             Int      @id @default(autoincrement())
+  tenantId       Int
+  slug           String   @unique
+  title          String
+  description    String?
+  /// [{ key, label, type: text|email|phone|textarea|select, required, options? }]
+  fields         Json
+  successMessage String   @default("Recebemos seus dados! Em breve entraremos em contato.")
+  /// Etiquetas aplicadas ao contato criado.
+  tagIds         Json     @default("[]")
+  /// Cria um cartão no primeiro funil.
+  createDeal     Boolean  @default(false)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  leads          Lead[]
+}
+
+model Lead {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  formId    Int
+  form      LeadForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  data      Json
+  contactId Int?
+  source    String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }

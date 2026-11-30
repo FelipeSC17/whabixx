@@ -13,6 +13,8 @@ const schema = z.object({
   PUBLIC_API_URL: z.string().url().default('http://localhost:3100'),
   /** Só para testes: troca o endereço da API do Asaas. */
   ASAAS_BASE_URL: z.string().url().optional(),
+  /** Só para testes: troca o endereço da API do Telegram. */
+  TELEGRAM_API_URL: z.string().url().optional(),
   SIGNUP_ENABLED: z
     .string()
     .default('true')

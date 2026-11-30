@@ -51,6 +51,7 @@
 import { onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
+import { fmtAddress } from '@/utils/format';
 
 const $q = useQuasar();
 const status = ref('PENDING');
@@ -63,7 +64,7 @@ const form = ref({});
 const contactOptions = ref([]);
 const columns = [
   { name: 'sendAt', label: 'Quando', field: 'sendAt', format: (v) => new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }), align: 'left', sortable: true },
-  { name: 'contact', label: 'Contato', field: (r) => `${r.contact.name} (+${r.contact.number})`, align: 'left' },
+  { name: 'contact', label: 'Contato', field: (r) => `${r.contact.name} (${fmtAddress(r.contact.number)})`, align: 'left' },
   { name: 'body', label: 'Mensagem', field: 'body', align: 'left' },
   { name: 'actions', label: '', field: 'id', align: 'right' },
 ];
@@ -92,7 +93,7 @@ function openForm() {
 async function searchContacts(val, update) {
   try {
     const { data } = await api.get('/contacts', { params: { search: val || undefined, pageSize: 20 } });
-    update(() => (contactOptions.value = data.items.map((c) => ({ value: c.id, label: `${c.name} (+${c.number})` }))));
+    update(() => (contactOptions.value = data.items.map((c) => ({ value: c.id, label: `${c.name} (${fmtAddress(c.number)})` }))));
   } catch {
     update(() => (contactOptions.value = []));
   }

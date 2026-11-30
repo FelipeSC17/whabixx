@@ -135,3 +135,30 @@ export function fakeAsaas(apiKey = 'ASAAS_TEST_KEY') {
     return { status: 404, body: { errors: [{ description: 'não encontrado' }] } };
   }, {});
 }
+
+/** Imita a Bot API do Telegram (getMe, webhook, sendMessage, getUpdates). */
+export function fakeTelegram(token = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ012345') {
+  return serve((req, st) => {
+    const m = req.path.match(/^\/bot([^/]+)\/(\w+)/);
+    if (!m || m[1] !== token) return { status: 401, body: { ok: false, description: 'Unauthorized' } };
+    const sent: any[] = (st.sent ||= []);
+    const updates: any[] = (st.updates ||= []);
+    switch (m[2]) {
+      case 'getMe':
+        return { body: { ok: true, result: { id: 1, is_bot: true, username: 'padaria_bot' } } };
+      case 'setWebhook':
+      case 'deleteWebhook':
+        st.webhook = m[2] === 'setWebhook' ? req.body?.url : null;
+        return { body: { ok: true, result: true } };
+      case 'sendMessage':
+        sent.push(req.body);
+        return { body: { ok: true, result: { message_id: 1000 + sent.length } } };
+      case 'getUpdates': {
+        const offset = Number(req.body?.offset ?? 0);
+        return { body: { ok: true, result: updates.filter((u) => u.update_id >= offset) } };
+      }
+      default:
+        return { status: 404, body: { ok: false, description: 'Not Found' } };
+    }
+  }, {});
+}

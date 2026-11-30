@@ -53,3 +53,13 @@ export function downloadCsv(filename, columns, rows) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** Endereço do contato para exibir: +55... no WhatsApp; nome do canal nos outros. */
+export function fmtAddress(number) {
+  const n = String(number ?? '');
+  if (n.startsWith('tg:')) return 'Telegram';
+  if (n.startsWith('web:')) return 'Chat do site';
+  return n ? `+${n}` : '';
+}
+/** Ícone do canal pelo endereço do contato. */
+export const channelIcon = (number) => (String(number ?? '').startsWith('tg:') ? 'send' : String(number ?? '').startsWith('web:') ? 'language' : 'smartphone');

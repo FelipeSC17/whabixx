@@ -2,13 +2,13 @@
   <q-page padding>
     <div class="row items-center q-mb-md">
       <div class="col">
-        <h2 class="wb-page-title">Conexões</h2>
-        <div class="wb-muted">Números de WhatsApp ligados ao Whabixx</div>
+        <h2 class="wb-page-title">Canais</h2>
+        <div class="wb-muted">WhatsApp, Telegram e chat do site — tudo cai em Atendimentos</div>
       </div>
       <q-btn v-if="isAdmin" color="primary" unelevated icon="add" label="Nova conexão" @click="openCreate" />
     </div>
 
-    <q-banner v-if="!loading && isAdmin && !available.length" class="bg-orange-1 text-orange-10 rounded-borders q-mb-md">
+    <q-banner v-if="!loading && isAdmin && !available.some((p) => isWhatsApp(p))" class="bg-orange-1 text-orange-10 rounded-borders q-mb-md">
       Nenhum motor de WhatsApp está disponível. O administrador da plataforma precisa configurar em
       <strong>Painel SaaS → Motores de WhatsApp</strong>.
     </q-banner>
@@ -22,7 +22,7 @@
       <div v-for="c in rows" :key="c.id" class="col-12 col-sm-6 col-lg-4">
         <q-card class="wb-card">
           <q-card-section class="row items-start no-wrap">
-            <q-avatar :color="statusInfo[c.status].color" text-color="white" icon="smartphone" />
+            <q-avatar :color="statusInfo[c.status].color" text-color="white" :icon="chIcon[c.provider]" />
             <div class="q-ml-md col">
               <div class="text-subtitle1 text-weight-bold ellipsis">
                 {{ c.name }}
@@ -32,7 +32,8 @@
               <q-chip dense :color="statusInfo[c.status].bg" :text-color="statusInfo[c.status].color" class="q-ml-none">
                 {{ statusInfo[c.status].label }}
               </q-chip>
-              <div v-if="c.phone" class="text-caption">+{{ c.phone }}</div>
+              <div v-if="c.phone" class="text-caption">{{ c.phone.startsWith('@') ? c.phone : `+${c.phone}` }}</div>
+              <div v-if="c.provider === 'TELEGRAM'" class="text-caption wb-muted">Recebendo por {{ c.settings?.mode === 'webhook' ? 'aviso automático (webhook)' : 'busca automática a cada 15 segundos' }}</div>
               <q-select v-if="isAdmin" :model-value="c.chatFlowId" :options="flowOptions" emit-value map-options dense borderless
                 options-dense class="q-mt-xs" style="max-width: 240px" @update:model-value="(v) => setFlow(c, v)">
                 <template #prepend><q-icon name="smart_toy" size="18px" :color="c.chatFlowId ? 'primary' : 'grey-5'" /></template>
@@ -43,7 +44,7 @@
                 <q-list dense style="min-width: 190px">
                   <q-item v-close-popup clickable @click="rename(c)"><q-item-section>Renomear</q-item-section></q-item>
                   <q-item v-if="!c.isDefault" v-close-popup clickable @click="makeDefault(c)"><q-item-section>Tornar padrão</q-item-section></q-item>
-                  <q-item v-if="c.status === 'CONNECTED'" v-close-popup clickable @click="openSend(c)"><q-item-section>Enviar mensagem de teste</q-item-section></q-item>
+                  <q-item v-if="c.status === 'CONNECTED' && isWhatsApp(c.provider)" v-close-popup clickable @click="openSend(c)"><q-item-section>Enviar mensagem de teste</q-item-section></q-item>
                   <q-separator />
                   <q-item v-close-popup clickable class="text-negative" @click="remove(c)"><q-item-section>Excluir conexão</q-item-section></q-item>
                 </q-list>
@@ -51,9 +52,13 @@
             </q-btn>
           </q-card-section>
           <q-card-actions v-if="isAdmin" class="q-px-md q-pb-md">
-            <q-btn v-if="c.status !== 'CONNECTED'" color="primary" unelevated icon="qr_code_2" label="Conectar"
-              :loading="busy === c.id" @click="connect(c)" />
-            <q-btn v-else outline color="negative" icon="link_off" label="Desconectar" :loading="busy === c.id" @click="logout(c)" />
+            <q-btn v-if="c.provider === 'WEBCHAT'" color="primary" unelevated icon="code" label="Instalar no site" @click="openWebchat(c)" />
+            <template v-else-if="isWhatsApp(c.provider)">
+              <q-btn v-if="c.status !== 'CONNECTED'" color="primary" unelevated icon="qr_code_2" label="Conectar"
+                :loading="busy === c.id" @click="connect(c)" />
+              <q-btn v-else outline color="negative" icon="link_off" label="Desconectar" :loading="busy === c.id" @click="logout(c)" />
+            </template>
+            <q-btn v-else-if="c.status !== 'CONNECTED'" color="primary" unelevated icon="refresh" label="Reconectar" :loading="busy === c.id" @click="connect(c)" />
             <q-space />
             <q-btn flat round dense icon="refresh" aria-label="Atualizar status" :loading="busy === `r${c.id}`" @click="refresh(c)" />
           </q-card-actions>
@@ -68,8 +73,17 @@
         <q-form @submit="create">
           <q-card-section class="q-gutter-md">
             <q-input v-model="form.name" label="Nome (ex.: Vendas)" outlined autofocus :rules="[(v) => !!v?.trim() || 'Informe um nome']" />
-            <div class="text-caption wb-muted">Motor de WhatsApp</div>
+            <div class="text-caption wb-muted">Tipo de canal</div>
             <q-option-group v-model="form.provider" :options="providerOptions" color="primary" />
+            <template v-if="form.provider === 'TELEGRAM'">
+              <ol class="text-body2 q-pl-md q-my-none">
+                <li>No Telegram, abra o <b>@BotFather</b> e envie <code>/newbot</code></li>
+                <li>Escolha o nome e o usuário do bot</li>
+                <li>Copie o <b>token</b> que ele mostrar e cole aqui</li>
+              </ol>
+              <q-input v-model="form.botToken" label="Token do bot" outlined autocomplete="off" placeholder="123456789:AA..." :rules="[(v) => /^\d{5,}:[\w-]{20,}$/.test((v || '').trim()) || 'Cole o token completo do @BotFather']" />
+            </template>
+            <div v-if="form.provider === 'WEBCHAT'" class="text-caption wb-muted">Um balão de conversa no seu site. Depois de criar, você copia o código de instalação.</div>
           </q-card-section>
           <q-card-actions align="right">
             <q-btn flat label="Cancelar" v-close-popup />
@@ -99,6 +113,36 @@
       </q-card>
     </q-dialog>
 
+    <!-- Chat do site: aparência e instalação -->
+    <q-dialog v-model="webDialog">
+      <q-card class="wb-card" style="width: 640px; max-width: 95vw">
+        <q-card-section class="row items-center">
+          <div class="text-h6 col">Chat do site — {{ web?.name }}</div>
+          <q-btn flat round dense icon="close" v-close-popup aria-label="Fechar" />
+        </q-card-section>
+        <q-card-section v-if="webForm" class="q-pt-none q-gutter-md">
+          <div class="text-subtitle2">1. Aparência</div>
+          <div class="row q-col-gutter-sm">
+            <q-input v-model="webForm.title" outlined dense label="Título" class="col-12 col-sm-6" />
+            <q-input v-model="webForm.subtitle" outlined dense label="Subtítulo" class="col-12 col-sm-6" />
+            <q-input v-model="webForm.welcome" outlined dense type="textarea" autogrow label="Mensagem de boas-vindas" class="col-12" />
+            <div class="col-6 col-sm-3"><div class="text-caption wb-muted">Cor</div><input v-model="webForm.color" type="color" class="swatch" aria-label="Cor do chat" /></div>
+            <q-select v-model="webForm.position" :options="[{ value: 'right', label: 'Canto direito' }, { value: 'left', label: 'Canto esquerdo' }]" emit-value map-options outlined dense label="Posição" class="col-6 col-sm-4" />
+            <div class="col-12 col-sm-5 column"><q-toggle v-model="webForm.askName" label="Pedir o nome" dense /><q-toggle v-model="webForm.askPhone" label="Pedir o WhatsApp" dense /></div>
+          </div>
+          <div class="row justify-end"><q-btn unelevated color="primary" label="Salvar aparência" :loading="saving" @click="saveWebchat" /></div>
+          <q-separator />
+          <div class="text-subtitle2">2. Cole este código no seu site, antes de &lt;/body&gt;</div>
+          <div class="code-box">{{ snippet }}</div>
+          <div class="row q-gutter-sm">
+            <q-btn outline color="primary" icon="content_copy" label="Copiar código" @click="copySnippet" />
+            <q-btn flat color="primary" icon="open_in_new" label="Ver o chat" :href="previewUrl" target="_blank" />
+          </div>
+          <div class="text-caption wb-muted">As conversas chegam em Atendimentos. Funciona em WordPress, Wix, lojas virtuais e qualquer site onde dê para colar código.</div>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
     <!-- Envio de teste -->
     <q-dialog v-model="sendDialog">
       <q-card class="wb-card" style="width: 420px; max-width: 95vw">
@@ -121,7 +165,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { useQuasar } from 'quasar';
+import { copyToClipboard, useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
 import { useAuth } from '@/stores/auth';
 
@@ -129,7 +173,9 @@ const $q = useQuasar();
 const auth = useAuth();
 const isAdmin = computed(() => auth.can('ADMIN'));
 
-const providerLabel = { WUZAPI: 'WuzAPI', EVOLUTION: 'Evolution API' };
+const providerLabel = { WUZAPI: 'WhatsApp (WuzAPI)', EVOLUTION: 'WhatsApp (Evolution API)', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site' };
+const chIcon = { WUZAPI: 'smartphone', EVOLUTION: 'smartphone', TELEGRAM: 'send', WEBCHAT: 'language' };
+const isWhatsApp = (p) => p === 'WUZAPI' || p === 'EVOLUTION';
 const statusInfo = {
   CONNECTED: { label: 'Conectado', color: 'positive', bg: 'green-1' },
   QRCODE: { label: 'Aguardando leitura do QR', color: 'info', bg: 'blue-1' },
@@ -145,7 +191,7 @@ const busy = ref(null);
 const createDialog = ref(false);
 const qrDialog = ref(false);
 const sendDialog = ref(false);
-const form = ref({ name: '', provider: null });
+const form = ref({ name: '', provider: null, botToken: '' });
 const send = ref({ to: '', text: 'Olá! Mensagem de teste do Whabixx.' });
 const currentId = ref(null);
 const current = computed(() => rows.value.find((r) => r.id === currentId.value));
@@ -183,22 +229,56 @@ async function load() {
 }
 
 function openCreate() {
-  form.value = { name: '', provider: available.value[0] || null };
+  form.value = { name: '', provider: available.value[0] || null, botToken: '' };
   createDialog.value = true;
 }
 
 async function create() {
   saving.value = true;
   try {
-    const { data } = await api.post('/connections', form.value);
+    const { name, provider, botToken } = form.value;
+    const { data } = await api.post('/connections', { name, provider, ...(provider === 'TELEGRAM' ? { botToken: botToken.trim() } : {}) });
     replace(data);
     createDialog.value = false;
-    $q.notify({ type: 'positive', message: 'Conexão criada. Clique em Conectar para ler o QR Code.' });
+    const msg = { TELEGRAM: `Bot ${data.phone ?? ''} conectado. Mande uma mensagem para ele no Telegram para testar.`, WEBCHAT: 'Chat do site criado. Agora copie o código de instalação.' }[provider];
+    $q.notify({ type: 'positive', message: msg ?? 'Conexão criada. Clique em Conectar para ler o QR Code.' });
+    if (provider === 'WEBCHAT') openWebchat(data);
   } catch (e) {
     fail(e);
   } finally {
     saving.value = false;
   }
+}
+
+// ---------- Chat do site ----------
+const webDialog = ref(false);
+const web = ref(null);
+const webForm = ref(null);
+const apiBase = `${window.location.origin}/api`;
+// "<\/script>" escrito assim para não encerrar o bloco <script> deste arquivo.
+const snippet = computed(() => (web.value ? `<script src="${apiBase}/webchat.js?key=${web.value.widgetKey}" async><\/script>` : ''));
+const previewUrl = computed(() => (web.value ? `${window.location.origin}/#/webchat/${web.value.widgetKey}` : ''));
+function openWebchat(c) {
+  web.value = c;
+  webForm.value = { ...c.settings };
+  webDialog.value = true;
+}
+async function saveWebchat() {
+  saving.value = true;
+  try {
+    const { data } = await api.put(`/connections/${web.value.id}`, { settings: webForm.value });
+    replace(data);
+    web.value = data;
+    $q.notify({ type: 'positive', message: 'Aparência salva' });
+  } catch (e) {
+    fail(e);
+  } finally {
+    saving.value = false;
+  }
+}
+async function copySnippet() {
+  await copyToClipboard(snippet.value);
+  $q.notify({ type: 'positive', message: 'Código copiado' });
 }
 
 // Enquanto o QR está aberto, consulta a conexão para trocar o código e detectar a conexão.
@@ -227,14 +307,15 @@ function stopPolling() {
 async function connect(c, again = false) {
   busy.value = c.id;
   currentId.value = c.id;
-  if (!again) qrDialog.value = true;
+  if (!again && isWhatsApp(c.provider)) qrDialog.value = true;
   try {
     const { data } = await api.post(`/connections/${c.id}/connect`);
     replace(data);
     if (data.status === 'CONNECTED') {
       qrDialog.value = false;
       $q.notify({ type: 'positive', message: 'Já está conectado.' });
-    } else startPolling();
+    } else if (isWhatsApp(c.provider)) startPolling();
+    else $q.notify({ type: 'warning', message: 'Não foi possível conectar. Confira se o bot ainda existe no @BotFather.' });
   } catch (e) {
     qrDialog.value = false;
     fail(e);
@@ -325,3 +406,8 @@ async function sendTest() {
 onMounted(load);
 onBeforeUnmount(stopPolling);
 </script>
+
+<style scoped>
+.code-box { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #1e1f29; color: #e8e6ff; border-radius: 10px; padding: 12px; word-break: break-all; }
+.swatch { width: 48px; height: 36px; border: none; background: none; padding: 0; cursor: pointer; }
+</style>

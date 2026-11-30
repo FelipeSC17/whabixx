@@ -25,7 +25,10 @@
           <q-item v-for="t in tickets" :key="t.id" clickable :active="t.id === selectedId" active-class="bg-indigo-1"
             @click="select(t.id)">
             <q-item-section avatar>
-              <q-avatar color="indigo-2" text-color="indigo-9">{{ initial(t.contact.name) }}</q-avatar>
+              <q-avatar color="indigo-2" text-color="indigo-9">
+                {{ initial(t.contact.name) }}
+                <q-badge v-if="channelIcon(t.contact.number) !== 'smartphone'" floating rounded color="white" text-color="primary" class="ch-badge"><q-icon :name="channelIcon(t.contact.number)" size="12px" /></q-badge>
+              </q-avatar>
             </q-item-section>
             <q-item-section>
               <q-item-label class="text-weight-bold ellipsis">
@@ -63,7 +66,7 @@
           <div class="q-ml-sm col ellipsis">
             <div class="text-weight-bold ellipsis">{{ ticket.contact.name }}</div>
             <div class="text-caption wb-muted">
-              +{{ ticket.contact.number }}<span v-if="ticket.connection"> · {{ ticket.connection.name }}</span>
+              {{ fmtAddress(ticket.contact.number) }}<span v-if="ticket.connection"> · {{ ticket.connection.name }}</span>
               <span v-if="ticket.user"> · com {{ ticket.user.name }}</span>
             </div>
             <div class="row items-center q-gutter-x-xs q-mt-xs">
@@ -200,6 +203,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
+import { channelIcon, fmtAddress } from '@/utils/format';
 import { useAuth } from '@/stores/auth';
 import { getSocket } from '@/socket';
 
