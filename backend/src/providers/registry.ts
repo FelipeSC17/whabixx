@@ -5,18 +5,19 @@ import { EvolutionProvider } from './evolution.js';
 import type { EngineName, ProviderName, WhatsAppProvider } from './types.js';
 import { TelegramProvider } from './telegram.js';
 import { WebchatProvider } from './webchat.js';
+import { MetaProvider } from './meta.js';
 import { WuzapiProvider } from './wuzapi.js';
 
 /** Motores de WhatsApp (precisam de servidor configurado no Painel SaaS). */
 export const PROVIDERS: EngineName[] = ['WUZAPI', 'EVOLUTION'];
 /** Todos os tipos de conexão: motores de WhatsApp + canais próprios. */
-export const CHANNELS: ProviderName[] = ['WUZAPI', 'EVOLUTION', 'TELEGRAM', 'WEBCHAT'];
-export const providerLabel: Record<ProviderName, string> = { WUZAPI: 'WuzAPI', EVOLUTION: 'Evolution API', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site' };
+export const CHANNELS: ProviderName[] = ['WUZAPI', 'EVOLUTION', 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT'];
+export const providerLabel: Record<ProviderName, string> = { WUZAPI: 'WuzAPI', EVOLUTION: 'Evolution API', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site', WHATSAPP_CLOUD: 'WhatsApp Oficial', INSTAGRAM: 'Instagram', MESSENGER: 'Messenger' };
 
 const k = (p: ProviderName, f: 'url' | 'token' | 'enabled') => `provider.${p}.${f}`;
 
 /** Lê/grava a configuração dos motores (Painel SaaS) e cria o cliente certo para cada conexão. */
-export function makeProviderRegistry(prisma: PrismaClient, cipher: Cipher, opts: { telegramApiUrl?: string } = {}) {
+export function makeProviderRegistry(prisma: PrismaClient, cipher: Cipher, opts: { telegramApiUrl?: string; metaGraphUrl?: string } = {}) {
   async function read(p: EngineName) {
     const rows = await prisma.systemSetting.findMany({ where: { key: { startsWith: `provider.${p}.` } } });
     const get = (f: 'url' | 'token' | 'enabled') => rows.find((r) => r.key === k(p, f))?.value;
@@ -42,7 +43,7 @@ export function makeProviderRegistry(prisma: PrismaClient, cipher: Cipher, opts:
         if (s.enabled && s.url && s.token) list.push(p);
       }
       // Canais próprios não dependem de servidor externo: sempre disponíveis.
-      return [...list, 'TELEGRAM', 'WEBCHAT'] as ProviderName[];
+      return [...list, 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT'] as ProviderName[];
     },
 
     async save(p: EngineName, data: { url: string; token?: string; enabled: boolean }) {
@@ -60,6 +61,7 @@ export function makeProviderRegistry(prisma: PrismaClient, cipher: Cipher, opts:
     async get(p: ProviderName): Promise<WhatsAppProvider> {
       if (p === 'TELEGRAM') return new TelegramProvider(opts.telegramApiUrl);
       if (p === 'WEBCHAT') return new WebchatProvider();
+      if (p === 'WHATSAPP_CLOUD' || p === 'INSTAGRAM' || p === 'MESSENGER') return new MetaProvider(p, opts.metaGraphUrl);
       const s = await read(p);
       if (!s.enabled || !s.url || !s.token) {
         throw badRequest('PROVIDER_UNAVAILABLE', `O motor ${providerLabel[p]} não está disponível. Fale com o administrador da plataforma.`);

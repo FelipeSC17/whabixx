@@ -32,6 +32,7 @@
               <div class="text-subtitle1 text-weight-bold">{{ i.label }}</div>
               <div class="text-caption wb-muted desc">{{ i.desc }}</div>
               <q-badge v-if="!available(i)" outline color="grey-7" class="q-mt-xs" :label="`Chega na Etapa ${i.stage}`" />
+              <q-badge v-if="i.hub" color="grey-3" text-color="grey-9" class="q-mt-xs" :label="`${countOf(i)} ${countOf(i) === 1 ? 'item' : 'itens'}`" />
             </div>
           </q-card-section>
         </q-card>
@@ -53,7 +54,8 @@ const auth = useAuth();
 const search = ref('');
 const hub = computed(() => hubs.find((h) => h.path === props.hubPath));
 const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const available = (i) => !!(i.page || i.redirect);
+const available = (i) => !!(i.page || i.redirect || i.hub);
+const countOf = (i) => childrenOf(i.path).filter((x) => !x.role || auth.can(x.role)).length;
 const items = computed(() => {
   const term = norm(search.value);
   return childrenOf(props.hubPath).filter(

@@ -1,11 +1,11 @@
 <template>
   <q-page padding>
     <div class="q-mb-md">
-      <h2 class="wb-page-title">Motores de WhatsApp</h2>
-      <div class="wb-muted">Servidores que fazem a ponte com o WhatsApp. Cada conexão escolhe um deles.</div>
+      <h2 class="wb-page-title">{{ section === 'ai' ? 'Inteligência Artificial' : 'Motores de WhatsApp' }}</h2>
+      <div class="wb-muted">{{ section === 'ai' ? 'Chave de IA usada nas sugestões de resposta de todas as empresas' : 'Servidores que fazem a ponte com o WhatsApp. Cada conexão escolhe um deles.' }}</div>
     </div>
 
-    <div class="row q-col-gutter-md">
+    <div v-if="section !== 'ai'" class="row q-col-gutter-md">
       <div v-for="p in list" :key="p.key" class="col-12 col-md-6">
         <q-card class="wb-card">
           <q-form @submit="save(p)">
@@ -31,7 +31,7 @@
       </div>
     </div>
 
-    <q-card class="wb-card q-mt-lg" style="max-width: 720px">
+    <q-card v-if="section !== 'engines'" class="wb-card" :class="{ 'q-mt-lg': section !== 'ai' }" style="max-width: 720px">
       <q-card-section class="row items-center no-wrap">
         <q-icon name="auto_awesome" size="28px" color="primary" />
         <div class="col q-ml-md">
@@ -59,6 +59,9 @@ import { onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { api, errorMessage } from '@/api';
 
+/** engines = só motores; ai = só a chave de IA; all = tudo. */
+const props = defineProps({ section: { type: String, default: 'all' } });
+const section = props.section;
 const $q = useQuasar();
 const saving = ref(null);
 const meta = {

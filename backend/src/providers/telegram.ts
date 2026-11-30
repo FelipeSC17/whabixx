@@ -19,8 +19,8 @@ export class TelegramProvider implements WhatsAppProvider {
   }
 
   /** Confere o token e liga o recebimento (webhook se houver HTTPS; senão, modo de busca). */
-  async createInstance(_key: string, webhookUrl: string, opts?: { token?: string }) {
-    const token = opts?.token;
+  async createInstance(_key: string, webhookUrl: string, opts: Record<string, unknown> = {}) {
+    const token = typeof opts.token === 'string' ? opts.token : undefined;
     const me = await this.call<{ username: string }>(token, 'getMe');
     const https = webhookUrl.startsWith('https://');
     if (https) await this.call(token, 'setWebhook', { url: webhookUrl, allowed_updates: ['message'] });

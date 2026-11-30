@@ -85,6 +85,9 @@ enum ConnectionProvider {
   EVOLUTION
   TELEGRAM
   WEBCHAT
+  WHATSAPP_CLOUD
+  INSTAGRAM
+  MESSENGER
 }
 
 enum ConnectionStatus {
@@ -897,4 +900,41 @@ model Lead {
   createdAt DateTime @default(now())
 
   @@index([tenantId, createdAt])
+}
+
+// ---------------- Painel SaaS e Etapa 9.2 ----------------
+
+/// Tentativas de login (sucesso e falha), para a tela de Segurança.
+model LoginEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  email     String
+  success   Boolean
+  /// Motivo da falha (senha, empresa bloqueada...).
+  reason    String?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([email, createdAt])
+}
+
+/// Modelo de mensagem aprovado pela Meta (WhatsApp Oficial).
+model WhatsAppTemplate {
+  id           Int      @id @default(autoincrement())
+  tenantId     Int
+  connectionId Int
+  name         String
+  language     String
+  /// MARKETING | UTILITY | AUTHENTICATION
+  category     String
+  /// APPROVED | PENDING | REJECTED | PAUSED | DISABLED
+  status       String
+  components   Json
+  externalId   String?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([connectionId, name, language])
+  @@index([tenantId])
 }

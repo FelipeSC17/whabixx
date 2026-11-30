@@ -59,7 +59,12 @@ export function fmtAddress(number) {
   const n = String(number ?? '');
   if (n.startsWith('tg:')) return 'Telegram';
   if (n.startsWith('web:')) return 'Chat do site';
+  if (n.startsWith('ig:')) return 'Instagram';
+  if (n.startsWith('fb:')) return 'Messenger';
   return n ? `+${n}` : '';
 }
 /** Ícone do canal pelo endereço do contato. */
-export const channelIcon = (number) => (String(number ?? '').startsWith('tg:') ? 'send' : String(number ?? '').startsWith('web:') ? 'language' : 'smartphone');
+export const channelIcon = (number) => {
+  const n = String(number ?? '');
+  return n.startsWith('tg:') ? 'send' : n.startsWith('web:') ? 'language' : n.startsWith('ig:') ? 'photo_camera' : n.startsWith('fb:') ? 'facebook' : 'smartphone';
+};

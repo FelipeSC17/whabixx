@@ -15,6 +15,8 @@ const schema = z.object({
   ASAAS_BASE_URL: z.string().url().optional(),
   /** Só para testes: troca o endereço da API do Telegram. */
   TELEGRAM_API_URL: z.string().url().optional(),
+  /** Só para testes: troca o endereço da Graph API da Meta. */
+  META_GRAPH_URL: z.string().url().optional(),
   SIGNUP_ENABLED: z
     .string()
     .default('true')

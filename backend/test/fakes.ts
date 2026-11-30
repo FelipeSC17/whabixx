@@ -162,3 +162,39 @@ export function fakeTelegram(token = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ012345') 
     }
   }, {});
 }
+
+/** Imita a Graph API da Meta (WhatsApp Oficial, Messenger, Instagram). */
+export function fakeMeta(token = 'EAAG_TESTE_TOKEN_1234567890') {
+  return serve((req, st) => {
+    if (req.headers.authorization !== `Bearer ${token}`) return { status: 401, body: { error: { message: 'Invalid OAuth access token', type: 'OAuthException', code: 190 } } };
+    const sent: any[] = (st.sent ||= []);
+    const templates: any[] = (st.templates ||= [{ id: 't1', name: 'confirmacao_pedido', language: 'pt_BR', status: 'APPROVED', category: 'UTILITY', components: [{ type: 'BODY', text: 'Olá {{1}}, seu pedido {{2}} foi confirmado!' }] }]);
+    const url = new URL(req.path, 'http://x');
+    const p = url.pathname.replace(/^\/v[\d.]+/, '');
+    if (req.method === 'GET' && p === '/11110') return { body: { id: '11110', display_phone_number: '+55 11 3333-4444', verified_name: 'Padaria Oficial' } };
+    if (req.method === 'GET' && p === '/22220') return { body: { id: '22220', name: 'Padaria Página', instagram_business_account: { id: '33330', username: 'padaria.insta' } } };
+    if (req.method === 'GET' && p === '/90010') return { body: { first_name: 'Bia', last_name: 'Lopes' } };
+    if (req.method === 'POST' && /\/subscribed_apps$/.test(p)) return { body: { success: true } };
+    if (req.method === 'POST' && p === '/11110/messages') {
+      if (st.window24h) return { status: 400, body: { error: { message: '(#131047) Re-engagement message', code: 131047 } } };
+      sent.push(req.body);
+      return { body: { messages: [{ id: `wamid.${sent.length}` }] } };
+    }
+    if (req.method === 'POST' && p === '/22220/messages') {
+      sent.push(req.body);
+      return { body: { message_id: `mid.${sent.length}` } };
+    }
+    if (p === '/44440/message_templates') {
+      if (req.method === 'GET') return { body: { data: templates } };
+      if (req.method === 'POST') {
+        templates.push({ id: `t${templates.length + 1}`, name: req.body.name, language: req.body.language, status: 'PENDING', category: req.body.category, components: req.body.components });
+        return { body: { id: `t${templates.length}`, status: 'PENDING', category: req.body.category } };
+      }
+      if (req.method === 'DELETE') {
+        st.templates = templates.filter((t) => t.name !== url.searchParams.get('name'));
+        return { body: { success: true } };
+      }
+    }
+    return { status: 404, body: { error: { message: `rota desconhecida ${req.method} ${p}` } } };
+  }, {});
+}

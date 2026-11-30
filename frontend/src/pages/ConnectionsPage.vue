@@ -83,6 +83,18 @@
               </ol>
               <q-input v-model="form.botToken" label="Token do bot" outlined autocomplete="off" placeholder="123456789:AA..." :rules="[(v) => /^\d{5,}:[\w-]{20,}$/.test((v || '').trim()) || 'Cole o token completo do @BotFather']" />
             </template>
+            <template v-if="isMeta(form.provider)">
+              <div class="text-caption wb-muted">
+                {{ form.provider === 'WHATSAPP_CLOUD' ? 'No Gerenciador do WhatsApp (business.facebook.com), em API do WhatsApp, copie o ID do número e o ID da conta.' : 'Use o ID da página do Facebook' + (form.provider === 'INSTAGRAM' ? ' ligada à conta profissional do Instagram' : '') + '.' }}
+                O token deve ser de um usuário do sistema com acesso permanente.
+              </div>
+              <q-input v-model="form.accessToken" type="password" label="Token de acesso" outlined autocomplete="off" :rules="[(v) => (v || '').trim().length >= 20 || 'Cole o token completo']" />
+              <template v-if="form.provider === 'WHATSAPP_CLOUD'">
+                <q-input v-model="form.phoneNumberId" label="ID do número" outlined :rules="[(v) => /^\d{5,30}$/.test((v || '').trim()) || 'Só dígitos']" />
+                <q-input v-model="form.wabaId" label="ID da conta do WhatsApp Business" outlined :rules="[(v) => /^\d{5,30}$/.test((v || '').trim()) || 'Só dígitos']" />
+              </template>
+              <q-input v-else v-model="form.pageId" label="ID da página do Facebook" outlined :rules="[(v) => /^\d{5,30}$/.test((v || '').trim()) || 'Só dígitos']" />
+            </template>
             <div v-if="form.provider === 'WEBCHAT'" class="text-caption wb-muted">Um balão de conversa no seu site. Depois de criar, você copia o código de instalação.</div>
           </q-card-section>
           <q-card-actions align="right">
@@ -173,8 +185,9 @@ const $q = useQuasar();
 const auth = useAuth();
 const isAdmin = computed(() => auth.can('ADMIN'));
 
-const providerLabel = { WUZAPI: 'WhatsApp (WuzAPI)', EVOLUTION: 'WhatsApp (Evolution API)', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site' };
-const chIcon = { WUZAPI: 'smartphone', EVOLUTION: 'smartphone', TELEGRAM: 'send', WEBCHAT: 'language' };
+const providerLabel = { WUZAPI: 'WhatsApp (WuzAPI)', EVOLUTION: 'WhatsApp (Evolution API)', WHATSAPP_CLOUD: 'WhatsApp Oficial (API da Meta)', INSTAGRAM: 'Instagram', MESSENGER: 'Facebook Messenger', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site' };
+const chIcon = { WUZAPI: 'smartphone', EVOLUTION: 'smartphone', WHATSAPP_CLOUD: 'verified', INSTAGRAM: 'photo_camera', MESSENGER: 'facebook', TELEGRAM: 'send', WEBCHAT: 'language' };
+const isMeta = (p) => ['WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER'].includes(p);
 const isWhatsApp = (p) => p === 'WUZAPI' || p === 'EVOLUTION';
 const statusInfo = {
   CONNECTED: { label: 'Conectado', color: 'positive', bg: 'green-1' },
@@ -191,7 +204,7 @@ const busy = ref(null);
 const createDialog = ref(false);
 const qrDialog = ref(false);
 const sendDialog = ref(false);
-const form = ref({ name: '', provider: null, botToken: '' });
+const form = ref({ name: '', provider: null, botToken: '', accessToken: '', phoneNumberId: '', wabaId: '', pageId: '' });
 const send = ref({ to: '', text: 'Olá! Mensagem de teste do Whabixx.' });
 const currentId = ref(null);
 const current = computed(() => rows.value.find((r) => r.id === currentId.value));
@@ -229,18 +242,21 @@ async function load() {
 }
 
 function openCreate() {
-  form.value = { name: '', provider: available.value[0] || null, botToken: '' };
+  form.value = { name: '', provider: available.value[0] || null, botToken: '', accessToken: '', phoneNumberId: '', wabaId: '', pageId: '' };
   createDialog.value = true;
 }
 
 async function create() {
   saving.value = true;
   try {
-    const { name, provider, botToken } = form.value;
-    const { data } = await api.post('/connections', { name, provider, ...(provider === 'TELEGRAM' ? { botToken: botToken.trim() } : {}) });
+    const { name, provider, botToken, accessToken, phoneNumberId, wabaId, pageId } = form.value;
+    const extra = provider === 'TELEGRAM' ? { botToken: botToken.trim() }
+      : provider === 'WHATSAPP_CLOUD' ? { accessToken: accessToken.trim(), phoneNumberId: phoneNumberId.trim(), wabaId: wabaId.trim() }
+        : isMeta(provider) ? { accessToken: accessToken.trim(), pageId: pageId.trim() } : {};
+    const { data } = await api.post('/connections', { name, provider, ...extra });
     replace(data);
     createDialog.value = false;
-    const msg = { TELEGRAM: `Bot ${data.phone ?? ''} conectado. Mande uma mensagem para ele no Telegram para testar.`, WEBCHAT: 'Chat do site criado. Agora copie o código de instalação.' }[provider];
+    const msg = { TELEGRAM: `Bot ${data.phone ?? ''} conectado. Mande uma mensagem para ele no Telegram para testar.`, WEBCHAT: 'Chat do site criado. Agora copie o código de instalação.', WHATSAPP_CLOUD: 'Número oficial conectado. Veja os modelos em Cadastros → Templates WhatsApp.', INSTAGRAM: `Instagram ${data.phone ?? ''} conectado.`, MESSENGER: 'Página do Facebook conectada.' }[provider];
     $q.notify({ type: 'positive', message: msg ?? 'Conexão criada. Clique em Conectar para ler o QR Code.' });
     if (provider === 'WEBCHAT') openWebchat(data);
   } catch (e) {

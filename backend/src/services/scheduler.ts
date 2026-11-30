@@ -155,15 +155,29 @@ export async function runScheduler(app: FastifyInstance, now = new Date()) {
   await runTelegramPolling(app);
 }
 
+let lastRun: Date | null = null;
+let lastError: string | null = null;
+let interval = 15_000;
+/** Situação do agendador: ok se rodou há pouco tempo. */
+export function schedulerHealth() {
+  const ago = lastRun ? Date.now() - lastRun.getTime() : null;
+  return { lastRun, lastError, ok: ago !== null && ago < interval * 4 };
+}
+
 /** Liga o agendador em intervalo fixo, sem sobreposição de rodadas. */
 export function startScheduler(app: FastifyInstance, everyMs = 15_000) {
+  interval = everyMs;
   let busy = false;
   const timer = setInterval(async () => {
     if (busy) return;
     busy = true;
     try {
       await runScheduler(app);
+      lastRun = new Date();
+      lastError = null;
     } catch (e) {
+      lastRun = new Date();
+      lastError = e instanceof Error ? e.message.slice(0, 300) : String(e);
       app.log.error({ err: e }, 'falha no agendador');
     } finally {
       busy = false;

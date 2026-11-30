@@ -27,6 +27,8 @@ import { platformRoutes } from './modules/platform.routes.js';
 import { workspaceRoutes } from './modules/workspace.routes.js';
 import { webchatRoutes } from './modules/webchat.routes.js';
 import { growthRoutes } from './modules/growth.routes.js';
+import { saasAdminRoutes } from './modules/saasadmin.routes.js';
+import { metaRoutes } from './modules/meta.routes.js';
 import { registerAudit } from './services/audit.js';
 import { agendaRoutes, publicBookingRoutes } from './modules/agenda.routes.js';
 import { makeAiClient, type AiClient } from './services/ai.js';
@@ -53,13 +55,15 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   app.decorate('config', opts.config);
   const cipher = makeCipher(opts.config.APP_ENCRYPTION_KEY);
   app.decorate('cipher', cipher);
-  app.decorate('providers', makeProviderRegistry(opts.prisma, cipher, { telegramApiUrl: opts.config.TELEGRAM_API_URL }));
+  app.decorate('providers', makeProviderRegistry(opts.prisma, cipher, { telegramApiUrl: opts.config.TELEGRAM_API_URL, metaGraphUrl: opts.config.META_GRAPH_URL }));
   app.decorate('realtime', noopRealtime());
   app.decorate('aiFactory', () => makeAiClient(opts.prisma, cipher));
 
   // Aceita JSON com corpo vazio (ex.: POST de ação sem dados) como {}.
   app.removeContentTypeParser('application/json');
-  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    // Guarda o corpo original: a Meta assina o texto exato do aviso.
+    (req as { rawBody?: string }).rawBody = String(body ?? '');
     if (!body || !String(body).trim()) return done(null, {});
     try {
       done(null, JSON.parse(String(body)));
@@ -124,5 +128,7 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(workspaceRoutes);
   await app.register(webchatRoutes);
   await app.register(growthRoutes);
+  await app.register(saasAdminRoutes);
+  await app.register(metaRoutes);
   return app;
 }

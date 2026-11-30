@@ -42,15 +42,22 @@
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="drawer" show-if-above bordered :width="260" class="bg-white">
+    <q-drawer v-model="drawer" show-if-above bordered :width="260" class="bg-white column no-wrap">
       <div class="q-pa-md row items-center no-wrap">
-        <img v-if="brand.logo" :src="brand.logo" :alt="brand.appName" class="brand-logo" />
+        <template v-if="saasMode">
+          <q-avatar color="primary" text-color="white" size="36px" icon="admin_panel_settings" />
+          <div class="q-ml-sm">
+            <div class="text-h6 text-weight-bold">Painel SaaS</div>
+            <div class="text-caption wb-muted">{{ brand.appName }}</div>
+          </div>
+        </template>
+        <img v-else-if="brand.logo" :src="brand.logo" :alt="brand.appName" class="brand-logo" />
         <template v-else>
           <q-avatar color="primary" text-color="white" size="36px" class="text-weight-bold">{{ brand.initial }}</q-avatar>
           <div class="q-ml-sm text-h6 text-weight-bold ellipsis">{{ brand.appName }}</div>
         </template>
       </div>
-      <q-list padding>
+      <q-list padding class="col scroll">
         <template v-for="section in visibleMenu" :key="section.title || 'principal'">
           <q-item-label v-if="section.title" header class="text-uppercase text-caption text-weight-bold">{{ section.title }}</q-item-label>
           <q-item
@@ -74,6 +81,15 @@
           </q-item>
         </template>
       </q-list>
+      <q-list v-if="saasMode" class="saas-exit">
+        <q-item clickable to="/home" class="q-mx-sm q-my-sm rounded-borders menu-item">
+          <q-item-section avatar><q-icon name="logout" /></q-item-section>
+          <q-item-section>
+            <q-item-label>Sair do Painel SaaS</q-item-label>
+            <q-item-label caption>Voltar ao sistema</q-item-label>
+          </q-item-section>
+        </q-item>
+      </q-list>
     </q-drawer>
 
     <q-page-container>
@@ -94,7 +110,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getSocket } from '@/socket';
-import { menu } from '@/menu';
+import { menu, saasMenu } from '@/menu';
 import { useAuth } from '@/stores/auth';
 import { useBranding } from '@/stores/branding';
 import { api } from '@/api';
@@ -125,8 +141,10 @@ const initials = computed(() =>
   (auth.user?.name || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase(),
 );
 
+/** Dentro do Painel SaaS o menu lateral troca para as categorias da plataforma. */
+const saasMode = computed(() => !!route.meta.saas && auth.isSuper);
 const visibleMenu = computed(() =>
-  menu
+  (saasMode.value ? saasMenu : menu)
     .filter((s) => !s.role || auth.can(s.role))
     .map((s) => ({ ...s, items: s.items.filter((i) => (!i.role || auth.can(i.role)) && !(i.hideForSuper && auth.isSuper)) }))
     .filter((s) => s.items.length),
@@ -163,4 +181,8 @@ async function logout() {
 .menu-item { min-height: 44px; margin-bottom: 2px; font-weight: 500; }
 .menu-active { color: var(--q-primary); background: color-mix(in srgb, var(--q-primary) 12%, transparent); }
 .announcement-body { white-space: pre-wrap; }
+</style>
+
+<style>
+.saas-exit { border-top: 1px solid rgba(0, 0, 0, 0.08); }
 </style>

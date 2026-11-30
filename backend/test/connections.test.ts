@@ -54,7 +54,7 @@ describe('configuração dos motores (SaaS)', () => {
     const { adm, sup } = await setupProviders();
     await app.inject({ method: 'PUT', url: '/system/providers/EVOLUTION', headers: bearer(sup.token), payload: { url: evo.url, enabled: false } });
     const r = await app.inject({ method: 'GET', url: '/system/providers/available', headers: bearer(adm.token) });
-    expect(r.json()).toEqual(['WUZAPI', 'TELEGRAM', 'WEBCHAT']); // Telegram e chat do site não dependem de servidor externo
+    expect(r.json()).toEqual(['WUZAPI', 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT']); // Telegram e chat do site não dependem de servidor externo
   });
 });
 

@@ -32,7 +32,7 @@ export const pages = [
 
   // ----- Cadastros -----
   { path: '/sessoes', label: 'Canais', icon: 'smartphone', page: 'ConnectionsPage', stage: 2, role: 'SUPERVISOR', parent: '/cadastros', desc: 'Conecte números de WhatsApp (WuzAPI ou Evolution) e veja o status' },
-  { path: '/templates', label: 'Templates WhatsApp', icon: 'article', stage: 9, role: 'ADMIN', parent: '/cadastros', desc: 'Modelos aprovados da API oficial do WhatsApp' },
+  { path: '/templates', label: 'Templates WhatsApp', icon: 'article', page: 'TemplatesPage', stage: 9, role: 'ADMIN', parent: '/cadastros', desc: 'Modelos aprovados da API oficial do WhatsApp' },
   { path: '/usuarios', label: 'Usuários', icon: 'group', page: 'UsersPage', stage: 1, role: 'ADMIN', parent: '/cadastros', desc: 'Quem acessa, perfil de acesso e situação' },
   { path: '/filas', label: 'Filas', icon: 'alt_route', page: 'QueuesPage', stage: 3, role: 'ADMIN', parent: '/cadastros', desc: 'Setores de atendimento e quem atende cada um' },
   { path: '/equipes', label: 'Equipes', icon: 'groups', page: 'TeamsPage', stage: 3, role: 'ADMIN', parent: '/cadastros', desc: 'Grupos de atendentes' },
@@ -67,16 +67,25 @@ export const pages = [
   { path: '/formularios', label: 'Formulários', icon: 'dynamic_form', page: 'LeadFormsPage', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'Páginas de cadastro que viram leads e contatos' },
   { path: '/leads', label: 'Leads', icon: 'person_search', page: 'LeadsPage', stage: 9, role: 'SUPERVISOR', parent: '/marketing', desc: 'Quem preencheu seus formulários' },
 
-  // ----- Painel SaaS (dono da plataforma) -----
-  { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER' },
-  { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER' },
-  { path: '/saas/financeiro', label: 'Financeiro da plataforma', icon: 'account_balance', page: 'SaasFinancePage', stage: 8, role: 'SUPER' },
-  { path: '/pixkey', label: 'Recebimentos', icon: 'pix', page: 'BillingSettingsPage', stage: 8, role: 'SUPER' },
-  { path: '/saas/afiliados', label: 'Afiliados', icon: 'handshake', page: 'SaasAffiliatesPage', stage: 8, role: 'SUPER' },
-  { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', stage: 2, role: 'SUPER' },
-  { path: '/saas/marca', label: 'Marca', icon: 'palette', page: 'BrandingPage', stage: 8, role: 'SUPER' },
-  { path: '/saas/comunicados', label: 'Comunicados', icon: 'campaign', page: 'AnnouncementsAdminPage', stage: 8, role: 'SUPER' },
-  { path: '/saas/ajuda', label: 'Artigos de ajuda', icon: 'menu_book', page: 'HelpAdminPage', stage: 8, role: 'SUPER' },
+  // ----- Painel SaaS (dono da plataforma): área própria, com menu de categorias -----
+  { path: '/saas/empresas', label: 'Empresas', icon: 'apartment', page: 'SaasTenantsPage', stage: 1, role: 'SUPER', saas: true, parent: '/saas/c/empresas', desc: 'Empresas cadastradas, plano, situação e vencimento' },
+  { path: '/saas/uso', label: 'Uso por empresa', icon: 'data_usage', page: 'SaasUsagePage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/empresas', desc: 'Usuários, conexões, contatos e mensagens de cada empresa' },
+  { path: '/saas/planos', label: 'Planos', icon: 'workspace_premium', page: 'SaasPlansPage', stage: 1, role: 'SUPER', saas: true, parent: '/saas/c/comercial', desc: 'Preço, limites e período de teste' },
+  { path: '/saas/financeiro', label: 'Financeiro da plataforma', icon: 'account_balance', page: 'SaasFinancePage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comercial', desc: 'Faturas, recebidos, em aberto e atrasos' },
+  { path: '/pixkey', label: 'Recebimentos', icon: 'pix', page: 'BillingSettingsPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comercial', desc: 'Pix, Asaas, geração de faturas e suspensão por atraso' },
+  { path: '/saas/afiliados', label: 'Afiliados', icon: 'handshake', page: 'SaasAffiliatesPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comercial', desc: 'Comissões de indicação a pagar' },
+  { path: '/saas/ia', label: 'Chave de IA', icon: 'auto_awesome', page: 'SaasProvidersPage', props: { section: 'ai' }, stage: 4, role: 'SUPER', saas: true, parent: '/saas/c/ia', desc: 'Claude (Anthropic) para sugerir respostas' },
+  { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', props: { section: 'engines' }, stage: 2, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'WuzAPI e Evolution API' },
+  { path: '/saas/meta', label: 'Meta (WhatsApp Oficial, Instagram, Messenger)', icon: 'hub', page: 'SaasMetaPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Endereço de avisos e chave do aplicativo da Meta' },
+  { path: '/saas/email', label: 'E-mail (SMTP)', icon: 'mail', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Servidor de envio de e-mails' },
+  { path: '/saas/sms', label: 'SMS', icon: 'sms', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Operadora de SMS e preço dos créditos' },
+  { path: '/saas/monitor', label: 'Saúde do sistema', icon: 'monitor_heart', page: 'SaasMonitorPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/monitoramento', desc: 'Banco de dados, motores, agendador e números do momento' },
+  { path: '/saas/comunicados', label: 'Comunicados', icon: 'campaign', page: 'AnnouncementsAdminPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comunicacao', desc: 'Avisos no topo do sistema das empresas' },
+  { path: '/saas/ajuda', label: 'Artigos de ajuda', icon: 'menu_book', page: 'HelpAdminPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comunicacao', desc: 'Conteúdo da Central de ajuda' },
+  { path: '/saas/marca', label: 'Marca', icon: 'palette', page: 'BrandingPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/sistema', desc: 'Nome, logo, cor, suporte, termos e privacidade' },
+  { path: '/saas/sistema', label: 'Configurações gerais', icon: 'tune', page: 'SaasSettingsPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/sistema', desc: 'Cadastro de novas empresas e plano padrão' },
+  { path: '/saas/admins', label: 'Administradores', icon: 'admin_panel_settings', page: 'SaasAdminsPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/seguranca', desc: 'Quem administra a plataforma' },
+  { path: '/saas/acessos', label: 'Acessos', icon: 'login', page: 'SaasAccessPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/seguranca', desc: 'Entradas no sistema, falhas e encerrar sessões' },
   { path: '/afiliado', label: 'Indique e ganhe', icon: 'handshake', page: 'AffiliatePage', stage: 8, role: 'ADMIN', hideForSuper: true },
 ];
 
@@ -86,6 +95,16 @@ export const hubs = [
   { path: '/configuracoes-atendimento', label: 'Configurações de Atendimento', icon: 'headset_mic', role: 'SUPERVISOR', desc: 'Como o atendimento funciona: horários, distribuição, avaliação e aparência' },
   { path: '/automacao', label: 'Automação e Integrações', icon: 'settings_suggest', role: 'SUPERVISOR', desc: 'Chatbots, regras automáticas, inteligência artificial e integrações' },
   { path: '/marketing', label: 'Campanhas', icon: 'campaign', desc: 'Disparos, mensagens agendadas e links para atrair clientes' },
+  // Painel SaaS
+  { path: '/saas', label: 'Categorias', icon: 'dashboard_customize', role: 'SUPER', saas: true, desc: 'Gerencie as configurações da plataforma a partir das categorias abaixo' },
+  { path: '/saas/c/empresas', parent: '/saas', label: 'Empresas', icon: 'apartment', role: 'SUPER', saas: true, desc: 'Empresas cadastradas, situação e uso' },
+  { path: '/saas/c/comercial', parent: '/saas', label: 'Comercial', icon: 'attach_money', role: 'SUPER', saas: true, desc: 'Planos, cobranças, recebimentos e afiliados' },
+  { path: '/saas/c/ia', parent: '/saas', label: 'Inteligência Artificial', icon: 'smart_toy', role: 'SUPER', saas: true, desc: 'Chave e uso de IA na plataforma' },
+  { path: '/saas/c/integracoes', parent: '/saas', label: 'Integrações', icon: 'cable', role: 'SUPER', saas: true, desc: 'Motores de WhatsApp, Meta, e-mail e SMS' },
+  { path: '/saas/c/monitoramento', parent: '/saas', label: 'Monitoramento', icon: 'monitor_heart', role: 'SUPER', saas: true, desc: 'Saúde dos serviços e números do momento' },
+  { path: '/saas/c/comunicacao', parent: '/saas', label: 'Comunicação', icon: 'campaign', role: 'SUPER', saas: true, desc: 'Comunicados e central de ajuda' },
+  { path: '/saas/c/sistema', parent: '/saas', label: 'Sistema', icon: 'settings', role: 'SUPER', saas: true, desc: 'Marca, termos e configurações gerais' },
+  { path: '/saas/c/seguranca', parent: '/saas', label: 'Segurança', icon: 'shield', role: 'SUPER', saas: true, desc: 'Administradores e registro de acessos' },
 ];
 
 /** Ordem do menu lateral. */
@@ -95,10 +114,17 @@ const sidebar = [
 ];
 const byPath = (p) => pages.find((x) => x.path === p) ?? { ...hubs.find((h) => h.path === p), hub: true };
 
+/** Menu da área normal (o dono da plataforma vê também o atalho para o Painel SaaS). */
 export const menu = [
-  { title: null, items: sidebar.map(byPath) },
-  { title: 'Painel SaaS', role: 'SUPER', items: pages.filter((p) => p.path.startsWith('/saas') || p.path === '/pixkey') },
+  { title: null, items: [{ ...byPath('/saas'), label: 'Painel SaaS', icon: 'admin_panel_settings', role: 'SUPER' }, ...sidebar.map(byPath)] },
+];
+
+/** Menu da área do Painel SaaS. */
+export const saasMenu = [
+  { title: 'Início', items: [byPath('/saas')] },
+  { title: 'Categorias', items: hubs.filter((h) => h.parent === '/saas').map((h) => ({ ...h, hub: true })) },
 ];
 
 export const allItems = pages;
-export const childrenOf = (hubPath) => pages.filter((p) => p.parent === hubPath);
+/** Itens de uma tela-cartão: telas e, no Painel SaaS, as categorias. */
+export const childrenOf = (hubPath) => [...pages.filter((p) => p.parent === hubPath), ...hubs.filter((h) => h.parent === hubPath).map((h) => ({ ...h, hub: true }))];

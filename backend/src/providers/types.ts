@@ -1,6 +1,6 @@
 // Contrato comum a todos os motores de WhatsApp. Cada conexão escolhe um motor.
 
-export type ProviderName = 'WUZAPI' | 'EVOLUTION' | 'TELEGRAM' | 'WEBCHAT';
+export type ProviderName = 'WUZAPI' | 'EVOLUTION' | 'TELEGRAM' | 'WEBCHAT' | 'WHATSAPP_CLOUD' | 'INSTAGRAM' | 'MESSENGER';
 /** Motores de WhatsApp configurados pela plataforma (Painel SaaS → Motores). */
 export type EngineName = 'WUZAPI' | 'EVOLUTION';
 
@@ -14,6 +14,8 @@ export interface ProviderSettings {
 export interface InstanceRef {
   key: string;
   secret?: string | null;
+  /** Ajustes da conexão (ex.: IDs da Meta). */
+  settings?: Record<string, unknown>;
 }
 
 export type LinkStatus = 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED';
@@ -36,7 +38,7 @@ export interface WhatsAppProvider {
   createInstance(
     key: string,
     webhookUrl: string,
-    opts?: { token?: string },
+    opts?: Record<string, unknown>,
   ): Promise<{ secret?: string; status?: LinkStatus; phone?: string; settings?: Record<string, unknown> }>;
   /** Inicia a sessão e tenta obter o QR Code. */
   connect(ref: InstanceRef): Promise<{ status: LinkStatus; qr?: string }>;

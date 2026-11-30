@@ -55,7 +55,7 @@ export async function runTelegramPolling(app: FastifyInstance) {
     if (settings.mode !== 'polling') continue;
     try {
       const tg = (await app.providers.get('TELEGRAM')) as TelegramProvider;
-      const { events, cursor } = await tg.poll({ key: c.instanceKey, secret: c.instanceToken ? cipher.decrypt(c.instanceToken) : null }, Number(settings.cursor) || 0);
+      const { events, cursor } = await tg.poll({ key: c.instanceKey, secret: c.instanceToken ? cipher.decrypt(c.instanceToken) : null, settings }, Number(settings.cursor) || 0);
       if (cursor !== settings.cursor) {
         await prisma.connection.update({ where: { id: c.id }, data: { settings: { ...settings, cursor } as Prisma.InputJsonValue } });
       }

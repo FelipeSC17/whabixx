@@ -10,7 +10,7 @@ export async function sendAndStore(
 ) {
   const provider = await app.providers.get(conn.provider as ProviderName);
   const sent = await provider.sendText(
-    { key: conn.instanceKey, secret: conn.instanceToken ? app.cipher.decrypt(conn.instanceToken) : null },
+    { key: conn.instanceKey, secret: conn.instanceToken ? app.cipher.decrypt(conn.instanceToken) : null, settings: (conn.settings ?? {}) as Record<string, unknown> },
     opts.number,
     opts.body,
   );

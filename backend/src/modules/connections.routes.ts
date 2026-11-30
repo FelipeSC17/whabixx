@@ -13,6 +13,11 @@ const createBody = z.object({
   provider: z.enum(CHANNELS as [string, ...string[]]),
   /** Telegram: token do bot (do @BotFather). */
   botToken: z.string().trim().regex(/^\d{5,}:[\w-]{20,}$/, 'Token do bot inválido (copie do @BotFather)').optional(),
+  /** Meta: token de acesso e IDs. */
+  accessToken: z.string().trim().min(20).max(1000).optional(),
+  phoneNumberId: z.string().trim().regex(/^\d{5,30}$/, 'ID do número: só dígitos').optional(),
+  wabaId: z.string().trim().regex(/^\d{5,30}$/, 'ID da conta do WhatsApp Business: só dígitos').optional(),
+  pageId: z.string().trim().regex(/^\d{5,30}$/, 'ID da página: só dígitos').optional(),
 });
 const webchatSettings = z.object({
   title: z.string().trim().min(1).max(60),
@@ -47,6 +52,7 @@ export function publicConnection(c: Connection) {
   const { instanceToken: _t, webhookSecret: _s, instanceKey: _k, ...rest } = c;
   // O chat do site precisa da chave pública para o código de instalação; o cursor interno do Telegram não sai.
   const settings = c.provider === 'TELEGRAM' ? { mode: (c.settings as { mode?: string })?.mode } : c.settings;
+  // IDs da Meta não são segredo (o token fica cifrado em instanceToken).
   return { ...rest, settings, ...(c.provider === 'WEBCHAT' ? { widgetKey: c.instanceKey } : {}) };
 }
 
@@ -62,6 +68,7 @@ export async function connectionRoutes(app: FastifyInstance) {
   const ref = (c: Connection): InstanceRef => ({
     key: c.instanceKey,
     secret: c.instanceToken ? cipher.decrypt(c.instanceToken) : null,
+    settings: (c.settings ?? {}) as Record<string, unknown>,
   });
 
   async function findOwn(req: FastifyRequest, id: number) {
@@ -105,6 +112,10 @@ export async function connectionRoutes(app: FastifyInstance) {
         throw badRequest('PLAN_CONNECTION_LIMIT', `O plano permite no máximo ${tenant.plan.maxConnections} conexões`);
       }
       if (providerName === 'TELEGRAM' && !body.botToken) throw badRequest('BOT_TOKEN_REQUIRED', 'Informe o token do bot do Telegram');
+      const isMeta = ['WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER'].includes(providerName);
+      if (isMeta && !body.accessToken) throw badRequest('META_TOKEN_REQUIRED', 'Informe o token de acesso da Meta');
+      if (providerName === 'WHATSAPP_CLOUD' && (!body.phoneNumberId || !body.wabaId)) throw badRequest('META_IDS_REQUIRED', 'Informe o ID do número e o ID da conta do WhatsApp Business');
+      if ((providerName === 'INSTAGRAM' || providerName === 'MESSENGER') && !body.pageId) throw badRequest('META_IDS_REQUIRED', 'Informe o ID da página do Facebook');
       const provider = await providers.get(providerName);
       const conn = await prisma.connection.create({
         data: {
@@ -118,7 +129,12 @@ export async function connectionRoutes(app: FastifyInstance) {
       });
       try {
         const webhook = `${config.PUBLIC_API_URL.replace(/\/+$/, '')}/webhooks/${providerName}/${conn.id}/${conn.webhookSecret}`;
-        const res = await provider.createInstance(conn.instanceKey, webhook, { token: body.botToken });
+        const res = await provider.createInstance(conn.instanceKey, webhook, {
+          token: isMeta ? body.accessToken : body.botToken,
+          phoneNumberId: body.phoneNumberId,
+          wabaId: body.wabaId,
+          pageId: body.pageId,
+        });
         const settings = providerName === 'WEBCHAT' ? webchatDefaults : res.settings ?? {};
         const saved = await prisma.connection.update({
           where: { id: conn.id },

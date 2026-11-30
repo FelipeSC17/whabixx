@@ -127,6 +127,9 @@
                 </q-list>
               </q-menu>
             </q-input>
+            <q-btn v-if="ticket.connection?.provider === 'WHATSAPP_CLOUD'" round flat color="primary" icon="article" aria-label="Enviar modelo" @click="openTemplate">
+              <q-tooltip>Enviar modelo (WhatsApp Oficial)</q-tooltip>
+            </q-btn>
             <q-btn round flat color="primary" icon="pix" aria-label="Enviar chave Pix" @click="openPix">
               <q-tooltip>Enviar chave Pix</q-tooltip>
             </q-btn>
@@ -151,6 +154,25 @@
         <q-card-actions align="right">
           <q-btn flat label="Cancelar" v-close-popup />
           <q-btn color="primary" unelevated label="Transferir" :loading="acting" :disable="!transfer.queueId && !transfer.userId" @click="doTransfer" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <!-- Modelo do WhatsApp Oficial -->
+    <q-dialog v-model="tplDialog">
+      <q-card class="wb-card" style="width: 460px; max-width: 95vw">
+        <q-card-section class="text-h6">Enviar modelo</q-card-section>
+        <q-card-section class="q-gutter-md">
+          <div v-if="!templates.length" class="wb-muted">Nenhum modelo aprovado para este número. Veja em Cadastros → Templates WhatsApp.</div>
+          <template v-else>
+            <q-select v-model="tpl.id" :options="templates.map((t) => ({ value: t.id, label: t.name }))" emit-value map-options outlined label="Modelo" @update:model-value="pickTemplate" />
+            <div v-if="tplBody" class="farewell-preview">{{ tplPreview }}</div>
+            <q-input v-for="(v, i) in tpl.params" :key="i" v-model="tpl.params[i]" outlined dense :label="`Valor de {{${i + 1}}}`" />
+          </template>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Cancelar" v-close-popup />
+          <q-btn color="primary" unelevated icon="send" label="Enviar" :loading="sendingTpl" :disable="!tpl.id || tpl.params.some((p) => !p.trim())" @click="sendTemplate" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -392,6 +414,40 @@ async function doTransfer() {
     if (payload.userId !== auth.user.id && !isManager.value) select(null);
   }
 }
+// ---------- Modelo (WhatsApp Oficial) ----------
+const tplDialog = ref(false);
+const templates = ref([]);
+const tpl = ref({ id: null, params: [] });
+const sendingTpl = ref(false);
+const tplBody = computed(() => (templates.value.find((t) => t.id === tpl.value.id)?.components || []).find((c) => c.type === 'BODY')?.text ?? '');
+const tplPreview = computed(() => tplBody.value.replace(/\{\{(\d+)\}\}/g, (m, n) => tpl.value.params[Number(n) - 1] || m));
+async function openTemplate() {
+  tpl.value = { id: null, params: [] };
+  tplDialog.value = true;
+  try {
+    templates.value = (await api.get('/templates', { params: { connectionId: ticket.value.connection.id, approved: true } })).data;
+  } catch (e) {
+    fail(e);
+  }
+}
+function pickTemplate() {
+  const nums = [...tplBody.value.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]));
+  tpl.value.params = Array.from({ length: nums.length ? Math.max(...nums) : 0 }, (_, i) => (i === 0 ? ticket.value.contact.name.split(' ')[0] : ''));
+}
+async function sendTemplate() {
+  sendingTpl.value = true;
+  try {
+    const { data } = await api.post(`/tickets/${ticket.value.id}/template`, { templateId: tpl.value.id, params: tpl.value.params.map((p) => p.trim()) });
+    if (!messages.value.some((m) => m.id === data.id)) messages.value.push(data);
+    scrollBottom();
+    tplDialog.value = false;
+  } catch (e) {
+    fail(e);
+  } finally {
+    sendingTpl.value = false;
+  }
+}
+
 // ---------- Pix ----------
 const pixDialog = ref(false);
 const pixKeys = ref([]);

@@ -13,10 +13,10 @@ const appRoutes = [
           path: item.path,
           component: item.page ? page(item.page) : page('ComingSoonPage'),
           props: item.props ?? false,
-          meta: { role: item.role, label: item.label, stage: item.stage, parent: item.parent },
+          meta: { role: item.role, label: item.label, stage: item.stage, parent: item.parent, saas: item.saas },
         },
   ),
-  ...hubs.map((h) => ({ path: h.path, component: page('HubPage'), props: { hubPath: h.path }, meta: { role: h.role, label: h.label } })),
+  ...hubs.map((h) => ({ path: h.path, component: page('HubPage'), props: { hubPath: h.path }, meta: { role: h.role, label: h.label, parent: h.parent, saas: h.saas } })),
 ];
 
 export const router = createRouter({

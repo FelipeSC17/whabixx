@@ -5,6 +5,8 @@ import { AppError, forbidden, unauthorized } from '../errors.js';
 import { authenticate } from '../auth/guards.js';
 import { consumeRefreshToken, issueRefreshToken, revokeRefreshToken } from '../auth/tokens.js';
 import { publicUser } from './serializers.js';
+import { getConfig } from '../services/sysconfig.js';
+import { PLATFORM_KEY, platformDefaults } from './saasadmin.routes.js';
 
 const loginBody = z.object({ email: z.string().email().toLowerCase(), password: z.string().min(1) });
 const refreshBody = z.object({ refreshToken: z.string().min(10) });
@@ -51,8 +53,21 @@ export async function authRoutes(app: FastifyInstance) {
     const { email, password } = loginBody.parse(req.body);
     const user = await prisma.user.findUnique({ where: { email } });
     const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !ok) throw unauthorized(INVALID);
-    await assertCanLogin(user.id);
+    const log = (success: boolean, reason?: string) =>
+      prisma.loginEvent
+        .create({ data: { email, userId: user?.id ?? null, success, reason: reason ?? null, ip: req.ip, userAgent: String(req.headers['user-agent'] ?? '').slice(0, 300) } })
+        .catch(() => {});
+    if (!user || !ok) {
+      await log(false, user ? 'Senha incorreta' : 'E-mail não cadastrado');
+      throw unauthorized(INVALID);
+    }
+    try {
+      await assertCanLogin(user.id);
+    } catch (e) {
+      await log(false, e instanceof Error ? e.message.slice(0, 120) : 'Bloqueado');
+      throw e;
+    }
+    await log(true);
     return session(user.id);
   });
 
@@ -77,9 +92,13 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   app.post('/auth/signup', { config: limit(5) }, async (req, reply) => {
-    if (!config.SIGNUP_ENABLED) throw forbidden('Cadastro desativado');
+    const platform = await getConfig(prisma, PLATFORM_KEY, platformDefaults);
+    if (!config.SIGNUP_ENABLED || !platform.signupEnabled) throw forbidden('Cadastro desativado');
     const body = signupBody.parse(req.body);
-    const plan = await prisma.plan.findFirst({ where: { isPublic: true, isActive: true, ...(body.planId ? { id: body.planId } : {}) }, orderBy: { priceCents: 'asc' } });
+    const wanted = body.planId ?? platform.signupPlanId ?? undefined;
+    const plan =
+      (wanted ? await prisma.plan.findFirst({ where: { id: wanted, isActive: true, ...(body.planId ? { isPublic: true } : {}) } }) : null) ??
+      (body.planId ? null : await prisma.plan.findFirst({ where: { isPublic: true, isActive: true }, orderBy: { priceCents: 'asc' } }));
     if (!plan) throw new AppError(503, 'NO_PUBLIC_PLAN', 'Nenhum plano disponível para cadastro');
     if (await prisma.user.findUnique({ where: { email: body.email } })) {
       throw new AppError(409, 'EMAIL_IN_USE', 'Este e-mail já está cadastrado');

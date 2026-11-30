@@ -37,8 +37,8 @@ export async function ingestMessage(
 ) {
   const { prisma, realtime } = deps;
   if (IGNORED.test(ev.chat)) return null;
-  const number = /^(tg|web):/.test(ev.chat) ? ev.chat : phoneFromJid(ev.chat);
-  if (!number || !(/^\d{6,20}$/.test(number) || /^(tg|web):[A-Za-z0-9_-]{1,80}$/.test(number))) return null;
+  const number = /^(tg|web|ig|fb):/.test(ev.chat) ? ev.chat : phoneFromJid(ev.chat);
+  if (!number || !(/^\d{6,20}$/.test(number) || /^(tg|web|ig|fb):[A-Za-z0-9_-]{1,80}$/.test(number))) return null;
   const body = ev.text?.trim() || '[mídia ou tipo de mensagem ainda não suportado]';
 
   let contact = await prisma.contact.findUnique({ where: { tenantId_number: { tenantId: conn.tenantId, number } } });
