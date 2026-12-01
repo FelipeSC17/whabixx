@@ -35,6 +35,13 @@
 - **SaaS completo**: planos, cobrança (Pix e Asaas), financeiro, marca própria (white-label), comunicados, afiliados.
 - **Outros canais**: WhatsApp Oficial (Meta), Instagram, Messenger, Telegram, chat do site, e-mail e SMS, API de mensagens, links rastreáveis, formulários e captação de leads.
 
+## Destaques técnicos
+
+- **Canais plugáveis** — todo canal implementa a mesma interface (`connect`, `status`, `sendText`, `parseWebhook`…) em [`providers/types.ts`](backend/src/providers/types.ts). WuzAPI, Evolution, Meta, Telegram, e-mail e chat do site ficam em [`providers/`](backend/src/providers) e são escolhidos por conexão em [`registry.ts`](backend/src/providers/registry.ts).
+- **Webhooks normalizados** — cada provedor converte o seu formato em eventos internos únicos, então o atendimento não sabe (nem precisa saber) de onde a mensagem veio.
+- **Credenciais criptografadas** com AES-GCM antes de ir para o banco ([`crypto.ts`](backend/src/crypto.ts)).
+- **Testes isolados** — cada teste trunca o banco de teste e roda contra PostgreSQL real; 145 casos cobrindo auth, multiempresa, tickets, campanhas e cobrança.
+
 ## Arquitetura
 
 ```
