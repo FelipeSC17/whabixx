@@ -15,7 +15,6 @@ Mesmas **funções** que o sistema anterior oferecia; código, textos e visual p
 | WhatsApp | Camada `providers/` com **WuzAPI** e **Evolution API** | Cada conexão escolhe o motor |
 | Execução | Docker Compose (local e no servidor ARM64) | Mesmo ambiente nos dois lugares |
 
-Regra do servidor: nada do GhostTV é tocado; o Whabixx sobe em projeto Docker próprio.
 
 ## Etapas
 
