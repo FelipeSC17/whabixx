@@ -17,6 +17,7 @@
               :aria-label="show ? 'Esconder senha' : 'Mostrar senha'" @click="show = !show" />
           </template>
         </q-input>
+        <div class="text-right q-mt-none"><router-link to="/esqueci-senha" class="text-caption">Esqueci minha senha</router-link></div>
         <q-banner v-if="error" class="bg-red-1 text-negative rounded-borders" dense>{{ error }}</q-banner>
         <q-btn type="submit" color="primary" label="Entrar" class="full-width" size="lg" unelevated :loading="loading" />
         <div class="text-center">

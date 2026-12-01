@@ -2,6 +2,7 @@ import type { Connection, ConnectionStatus, Prisma } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import type { LinkStatus, ProviderEvent } from '../providers/types.js';
 import { TelegramProvider } from '../providers/telegram.js';
+import { EmailProvider } from '../providers/email.js';
 import { ingestMessage } from './tickets.js';
 import { sendAndStore } from './outbound.js';
 import { onCustomerMessage } from './automation.js';
@@ -42,6 +43,23 @@ export async function handleProviderEvents(app: FastifyInstance, c: Connection, 
         c,
         ev,
       );
+    }
+  }
+}
+
+/** Caixas de e-mail conectadas: busca os e-mails novos (IMAP). */
+export async function runEmailPolling(app: FastifyInstance) {
+  const { prisma, cipher } = app;
+  const conns = await prisma.connection.findMany({ where: { provider: 'EMAIL', status: 'CONNECTED' } });
+  for (const c of conns) {
+    const settings = (c.settings ?? {}) as Record<string, unknown>;
+    try {
+      const p = (await app.providers.get('EMAIL')) as EmailProvider;
+      const { events, cursor } = await p.poll({ key: c.instanceKey, secret: c.instanceToken ? cipher.decrypt(c.instanceToken) : null, settings });
+      if (cursor !== settings.cursor) await prisma.connection.update({ where: { id: c.id }, data: { settings: { ...settings, cursor } as Prisma.InputJsonValue } });
+      if (events.length) await handleProviderEvents(app, c, events);
+    } catch (e) {
+      app.log.warn({ err: e, connectionId: c.id }, 'falha ao buscar e-mails');
     }
   }
 }

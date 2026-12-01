@@ -61,10 +61,11 @@ export function fmtAddress(number) {
   if (n.startsWith('web:')) return 'Chat do site';
   if (n.startsWith('ig:')) return 'Instagram';
   if (n.startsWith('fb:')) return 'Messenger';
+  if (n.startsWith('em:')) return n.slice(3);
   return n ? `+${n}` : '';
 }
 /** Ícone do canal pelo endereço do contato. */
 export const channelIcon = (number) => {
   const n = String(number ?? '');
-  return n.startsWith('tg:') ? 'send' : n.startsWith('web:') ? 'language' : n.startsWith('ig:') ? 'photo_camera' : n.startsWith('fb:') ? 'facebook' : 'smartphone';
+  return n.startsWith('tg:') ? 'send' : n.startsWith('web:') ? 'language' : n.startsWith('ig:') ? 'photo_camera' : n.startsWith('fb:') ? 'facebook' : n.startsWith('em:') ? 'mail' : 'smartphone';
 };

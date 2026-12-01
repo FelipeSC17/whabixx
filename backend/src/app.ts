@@ -29,6 +29,7 @@ import { webchatRoutes } from './modules/webchat.routes.js';
 import { growthRoutes } from './modules/growth.routes.js';
 import { saasAdminRoutes } from './modules/saasadmin.routes.js';
 import { metaRoutes } from './modules/meta.routes.js';
+import { mailSmsRoutes } from './modules/mailsms.routes.js';
 import { registerAudit } from './services/audit.js';
 import { agendaRoutes, publicBookingRoutes } from './modules/agenda.routes.js';
 import { makeAiClient, type AiClient } from './services/ai.js';
@@ -130,5 +131,6 @@ export async function buildApp(opts: { config: Config; prisma: PrismaClient; log
   await app.register(growthRoutes);
   await app.register(saasAdminRoutes);
   await app.register(metaRoutes);
+  await app.register(mailSmsRoutes);
   return app;
 }

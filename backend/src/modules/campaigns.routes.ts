@@ -106,7 +106,7 @@ export async function campaignRoutes(app: FastifyInstance) {
       where: {
         tenantId,
         // Só contatos de WhatsApp (os do Telegram e do chat do site não recebem disparos).
-        NOT: ['tg:', 'web:', 'ig:', 'fb:'].map((p) => ({ number: { startsWith: p } })),
+        NOT: ['tg:', 'web:', 'ig:', 'fb:', 'em:'].map((p) => ({ number: { startsWith: p } })),
         OR: [
           ...(data.tagIds.length ? [{ tags: { some: { id: { in: data.tagIds }, tenantId } } }] : []),
           ...(data.contactIds.length ? [{ id: { in: data.contactIds } }] : []),

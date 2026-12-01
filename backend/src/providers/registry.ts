@@ -6,13 +6,14 @@ import type { EngineName, ProviderName, WhatsAppProvider } from './types.js';
 import { TelegramProvider } from './telegram.js';
 import { WebchatProvider } from './webchat.js';
 import { MetaProvider } from './meta.js';
+import { EmailProvider } from './email.js';
 import { WuzapiProvider } from './wuzapi.js';
 
 /** Motores de WhatsApp (precisam de servidor configurado no Painel SaaS). */
 export const PROVIDERS: EngineName[] = ['WUZAPI', 'EVOLUTION'];
 /** Todos os tipos de conexão: motores de WhatsApp + canais próprios. */
-export const CHANNELS: ProviderName[] = ['WUZAPI', 'EVOLUTION', 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT'];
-export const providerLabel: Record<ProviderName, string> = { WUZAPI: 'WuzAPI', EVOLUTION: 'Evolution API', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site', WHATSAPP_CLOUD: 'WhatsApp Oficial', INSTAGRAM: 'Instagram', MESSENGER: 'Messenger' };
+export const CHANNELS: ProviderName[] = ['WUZAPI', 'EVOLUTION', 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT', 'EMAIL'];
+export const providerLabel: Record<ProviderName, string> = { WUZAPI: 'WuzAPI', EVOLUTION: 'Evolution API', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site', WHATSAPP_CLOUD: 'WhatsApp Oficial', INSTAGRAM: 'Instagram', MESSENGER: 'Messenger', EMAIL: 'E-mail' };
 
 const k = (p: ProviderName, f: 'url' | 'token' | 'enabled') => `provider.${p}.${f}`;
 
@@ -43,7 +44,7 @@ export function makeProviderRegistry(prisma: PrismaClient, cipher: Cipher, opts:
         if (s.enabled && s.url && s.token) list.push(p);
       }
       // Canais próprios não dependem de servidor externo: sempre disponíveis.
-      return [...list, 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT'] as ProviderName[];
+      return [...list, 'WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER', 'TELEGRAM', 'WEBCHAT', 'EMAIL'] as ProviderName[];
     },
 
     async save(p: EngineName, data: { url: string; token?: string; enabled: boolean }) {
@@ -61,6 +62,7 @@ export function makeProviderRegistry(prisma: PrismaClient, cipher: Cipher, opts:
     async get(p: ProviderName): Promise<WhatsAppProvider> {
       if (p === 'TELEGRAM') return new TelegramProvider(opts.telegramApiUrl);
       if (p === 'WEBCHAT') return new WebchatProvider();
+      if (p === 'EMAIL') return new EmailProvider();
       if (p === 'WHATSAPP_CLOUD' || p === 'INSTAGRAM' || p === 'MESSENGER') return new MetaProvider(p, opts.metaGraphUrl);
       const s = await read(p);
       if (!s.enabled || !s.url || !s.token) {

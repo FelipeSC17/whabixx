@@ -56,8 +56,8 @@ export const pages = [
   { path: '/automacao-historico', label: 'Histórico de automações', icon: 'history', page: 'AutomationHistoryPage', stage: 4, role: 'SUPERVISOR', parent: '/automacao', desc: 'O que as regras fizeram e quando' },
   { path: '/baseconhecimento', label: 'Base de conhecimento e IA', icon: 'auto_awesome', page: 'KnowledgePage', stage: 4, role: 'ADMIN', parent: '/automacao', desc: 'Respostas sugeridas por inteligência artificial' },
   { path: '/sessoes/api', label: 'API de mensagens', icon: 'api', page: 'ApiPage', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Envie mensagens a partir de outros sistemas' },
-  { path: '/sms/creditos', label: 'Créditos de SMS', icon: 'sms', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Compra e saldo de SMS' },
-  { path: '/sms/historico', label: 'Histórico de SMS', icon: 'textsms', stage: 9, role: 'SUPERVISOR', parent: '/automacao', desc: 'SMS enviados' },
+  { path: '/sms/creditos', label: 'Créditos de SMS', icon: 'sms', page: 'SmsCreditsPage', stage: 9, role: 'ADMIN', parent: '/automacao', desc: 'Compra e saldo de SMS' },
+  { path: '/sms/historico', label: 'SMS enviados', icon: 'textsms', page: 'SmsHistoryPage', stage: 9, role: 'SUPERVISOR', parent: '/automacao', desc: 'SMS enviados' },
 
   // ----- Campanhas -----
   { path: '/campanhas', label: 'Disparos', icon: 'campaign', page: 'CampaignsPage', stage: 5, role: 'SUPERVISOR', parent: '/marketing', desc: 'Mensagem para muitos contatos, com intervalo seguro' },
@@ -77,8 +77,8 @@ export const pages = [
   { path: '/saas/ia', label: 'Chave de IA', icon: 'auto_awesome', page: 'SaasProvidersPage', props: { section: 'ai' }, stage: 4, role: 'SUPER', saas: true, parent: '/saas/c/ia', desc: 'Claude (Anthropic) para sugerir respostas' },
   { path: '/saas/motores', label: 'Motores de WhatsApp', icon: 'settings_input_component', page: 'SaasProvidersPage', props: { section: 'engines' }, stage: 2, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'WuzAPI e Evolution API' },
   { path: '/saas/meta', label: 'Meta (WhatsApp Oficial, Instagram, Messenger)', icon: 'hub', page: 'SaasMetaPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Endereço de avisos e chave do aplicativo da Meta' },
-  { path: '/saas/email', label: 'E-mail (SMTP)', icon: 'mail', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Servidor de envio de e-mails' },
-  { path: '/saas/sms', label: 'SMS', icon: 'sms', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Operadora de SMS e preço dos créditos' },
+  { path: '/saas/email', label: 'E-mail (SMTP)', icon: 'mail', page: 'SaasMailPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Servidor de envio de e-mails' },
+  { path: '/saas/sms', label: 'SMS', icon: 'sms', page: 'SaasSmsPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/integracoes', desc: 'Operadora de SMS e preço dos créditos' },
   { path: '/saas/monitor', label: 'Saúde do sistema', icon: 'monitor_heart', page: 'SaasMonitorPage', stage: 9, role: 'SUPER', saas: true, parent: '/saas/c/monitoramento', desc: 'Banco de dados, motores, agendador e números do momento' },
   { path: '/saas/comunicados', label: 'Comunicados', icon: 'campaign', page: 'AnnouncementsAdminPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comunicacao', desc: 'Avisos no topo do sistema das empresas' },
   { path: '/saas/ajuda', label: 'Artigos de ajuda', icon: 'menu_book', page: 'HelpAdminPage', stage: 8, role: 'SUPER', saas: true, parent: '/saas/c/comunicacao', desc: 'Conteúdo da Central de ajuda' },

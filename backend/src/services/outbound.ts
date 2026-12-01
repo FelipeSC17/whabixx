@@ -13,6 +13,7 @@ export async function sendAndStore(
     { key: conn.instanceKey, secret: conn.instanceToken ? app.cipher.decrypt(conn.instanceToken) : null, settings: (conn.settings ?? {}) as Record<string, unknown> },
     opts.number,
     opts.body,
+    conn.provider === 'EMAIL' ? await emailThread(app, opts.ticketId) : undefined,
   );
   // Se o motor repetir um ID já usado neste ticket, grava sem ID em vez de perder a mensagem.
   const taken = sent.id ? await app.prisma.message.findFirst({ where: { ticketId: opts.ticketId, externalId: sent.id } }) : null;
@@ -33,6 +34,13 @@ export async function sendAndStore(
   }
   app.realtime.toTenant(conn.tenantId, 'message:new', { ticketId: opts.ticketId, message });
   return message;
+}
+
+/** Assunto e e-mail a que se está respondendo (canal de e-mail). */
+async function emailThread(app: FastifyInstance, ticketId: number) {
+  const t = await app.prisma.ticket.findUnique({ where: { id: ticketId }, select: { subject: true } });
+  const last = await app.prisma.message.findFirst({ where: { ticketId, fromMe: false, externalId: { not: null } }, orderBy: { id: 'desc' }, select: { externalId: true } });
+  return { subject: t?.subject ?? null, inReplyTo: last?.externalId ?? null };
 }
 
 export type SendAndStore = (conn: Connection, opts: Parameters<typeof sendAndStore>[2]) => ReturnType<typeof sendAndStore>;

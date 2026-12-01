@@ -95,6 +95,19 @@
               </template>
               <q-input v-else v-model="form.pageId" label="ID da página do Facebook" outlined :rules="[(v) => /^\d{5,30}$/.test((v || '').trim()) || 'Só dígitos']" />
             </template>
+            <template v-if="form.provider === 'EMAIL'">
+              <q-select v-model="mailPreset" :options="mailPresets" emit-value map-options outlined dense label="Provedor do e-mail" @update:model-value="applyMailPreset" />
+              <q-input v-model="form.email.user" type="email" label="Endereço de e-mail" outlined dense autocomplete="off" />
+              <q-input v-model="form.email.password" type="password" label="Senha (no Gmail/Outlook: senha de app)" outlined dense autocomplete="new-password" />
+              <q-input v-model="form.email.fromName" label="Nome que aparece para o cliente (opcional)" outlined dense />
+              <div class="row q-col-gutter-sm">
+                <q-input v-model="form.email.imapHost" label="Servidor IMAP (receber)" outlined dense class="col-8" />
+                <q-input v-model.number="form.email.imapPort" type="number" label="Porta" outlined dense class="col-4" />
+                <q-input v-model="form.email.smtpHost" label="Servidor SMTP (enviar)" outlined dense class="col-8" />
+                <q-input v-model.number="form.email.smtpPort" type="number" label="Porta" outlined dense class="col-4" />
+              </div>
+              <div class="row q-gutter-md"><q-checkbox v-model="form.email.imapSecure" label="IMAP com SSL" dense /><q-checkbox v-model="form.email.smtpSecure" label="SMTP com SSL" dense /></div>
+            </template>
             <div v-if="form.provider === 'WEBCHAT'" class="text-caption wb-muted">Um balão de conversa no seu site. Depois de criar, você copia o código de instalação.</div>
           </q-card-section>
           <q-card-actions align="right">
@@ -185,8 +198,8 @@ const $q = useQuasar();
 const auth = useAuth();
 const isAdmin = computed(() => auth.can('ADMIN'));
 
-const providerLabel = { WUZAPI: 'WhatsApp (WuzAPI)', EVOLUTION: 'WhatsApp (Evolution API)', WHATSAPP_CLOUD: 'WhatsApp Oficial (API da Meta)', INSTAGRAM: 'Instagram', MESSENGER: 'Facebook Messenger', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site' };
-const chIcon = { WUZAPI: 'smartphone', EVOLUTION: 'smartphone', WHATSAPP_CLOUD: 'verified', INSTAGRAM: 'photo_camera', MESSENGER: 'facebook', TELEGRAM: 'send', WEBCHAT: 'language' };
+const providerLabel = { WUZAPI: 'WhatsApp (WuzAPI)', EVOLUTION: 'WhatsApp (Evolution API)', WHATSAPP_CLOUD: 'WhatsApp Oficial (API da Meta)', INSTAGRAM: 'Instagram', MESSENGER: 'Facebook Messenger', TELEGRAM: 'Telegram', WEBCHAT: 'Chat do site', EMAIL: 'E-mail' };
+const chIcon = { WUZAPI: 'smartphone', EVOLUTION: 'smartphone', WHATSAPP_CLOUD: 'verified', INSTAGRAM: 'photo_camera', MESSENGER: 'facebook', TELEGRAM: 'send', WEBCHAT: 'language', EMAIL: 'mail' };
 const isMeta = (p) => ['WHATSAPP_CLOUD', 'INSTAGRAM', 'MESSENGER'].includes(p);
 const isWhatsApp = (p) => p === 'WUZAPI' || p === 'EVOLUTION';
 const statusInfo = {
@@ -204,7 +217,20 @@ const busy = ref(null);
 const createDialog = ref(false);
 const qrDialog = ref(false);
 const sendDialog = ref(false);
-const form = ref({ name: '', provider: null, botToken: '', accessToken: '', phoneNumberId: '', wabaId: '', pageId: '' });
+const emailBlank = () => ({ user: '', password: '', fromName: '', imapHost: '', imapPort: 993, imapSecure: true, smtpHost: '', smtpPort: 587, smtpSecure: false });
+const form = ref({ name: '', provider: null, botToken: '', accessToken: '', phoneNumberId: '', wabaId: '', pageId: '', email: emailBlank() });
+const mailPresets = [
+  { value: 'gmail', label: 'Gmail / Google Workspace', imapHost: 'imap.gmail.com', imapPort: 993, imapSecure: true, smtpHost: 'smtp.gmail.com', smtpPort: 465, smtpSecure: true },
+  { value: 'outlook', label: 'Outlook / Microsoft 365', imapHost: 'outlook.office365.com', imapPort: 993, imapSecure: true, smtpHost: 'smtp.office365.com', smtpPort: 587, smtpSecure: false },
+  { value: 'hostinger', label: 'Hostinger', imapHost: 'imap.hostinger.com', imapPort: 993, imapSecure: true, smtpHost: 'smtp.hostinger.com', smtpPort: 465, smtpSecure: true },
+  { value: 'locaweb', label: 'Locaweb', imapHost: 'email-ssl.com.br', imapPort: 993, imapSecure: true, smtpHost: 'email-ssl.com.br', smtpPort: 465, smtpSecure: true },
+  { value: 'custom', label: 'Outro' },
+];
+const mailPreset = ref('custom');
+function applyMailPreset(v) {
+  const p = mailPresets.find((x) => x.value === v);
+  if (p?.imapHost) Object.assign(form.value.email, { imapHost: p.imapHost, imapPort: p.imapPort, imapSecure: p.imapSecure, smtpHost: p.smtpHost, smtpPort: p.smtpPort, smtpSecure: p.smtpSecure });
+}
 const send = ref({ to: '', text: 'Olá! Mensagem de teste do Whabixx.' });
 const currentId = ref(null);
 const current = computed(() => rows.value.find((r) => r.id === currentId.value));
@@ -242,21 +268,23 @@ async function load() {
 }
 
 function openCreate() {
-  form.value = { name: '', provider: available.value[0] || null, botToken: '', accessToken: '', phoneNumberId: '', wabaId: '', pageId: '' };
+  form.value = { name: '', provider: available.value[0] || null, botToken: '', accessToken: '', phoneNumberId: '', wabaId: '', pageId: '', email: emailBlank() };
+  mailPreset.value = 'custom';
   createDialog.value = true;
 }
 
 async function create() {
   saving.value = true;
   try {
-    const { name, provider, botToken, accessToken, phoneNumberId, wabaId, pageId } = form.value;
+    const { name, provider, botToken, accessToken, phoneNumberId, wabaId, pageId, email } = form.value;
     const extra = provider === 'TELEGRAM' ? { botToken: botToken.trim() }
       : provider === 'WHATSAPP_CLOUD' ? { accessToken: accessToken.trim(), phoneNumberId: phoneNumberId.trim(), wabaId: wabaId.trim() }
-        : isMeta(provider) ? { accessToken: accessToken.trim(), pageId: pageId.trim() } : {};
+        : isMeta(provider) ? { accessToken: accessToken.trim(), pageId: pageId.trim() }
+          : provider === 'EMAIL' ? { email: { ...email, imapPort: Number(email.imapPort), smtpPort: Number(email.smtpPort), fromName: email.fromName || undefined } } : {};
     const { data } = await api.post('/connections', { name, provider, ...extra });
     replace(data);
     createDialog.value = false;
-    const msg = { TELEGRAM: `Bot ${data.phone ?? ''} conectado. Mande uma mensagem para ele no Telegram para testar.`, WEBCHAT: 'Chat do site criado. Agora copie o código de instalação.', WHATSAPP_CLOUD: 'Número oficial conectado. Veja os modelos em Cadastros → Templates WhatsApp.', INSTAGRAM: `Instagram ${data.phone ?? ''} conectado.`, MESSENGER: 'Página do Facebook conectada.' }[provider];
+    const msg = { TELEGRAM: `Bot ${data.phone ?? ''} conectado. Mande uma mensagem para ele no Telegram para testar.`, WEBCHAT: 'Chat do site criado. Agora copie o código de instalação.', WHATSAPP_CLOUD: 'Número oficial conectado. Veja os modelos em Cadastros → Templates WhatsApp.', INSTAGRAM: `Instagram ${data.phone ?? ''} conectado.`, MESSENGER: 'Página do Facebook conectada.', EMAIL: 'Caixa de e-mail conectada. Os e-mails novos viram atendimentos em até 15 segundos.' }[provider];
     $q.notify({ type: 'positive', message: msg ?? 'Conexão criada. Clique em Conectar para ler o QR Code.' });
     if (provider === 'WEBCHAT') openWebchat(data);
   } catch (e) {

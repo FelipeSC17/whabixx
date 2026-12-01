@@ -1,6 +1,6 @@
 // Contrato comum a todos os motores de WhatsApp. Cada conexão escolhe um motor.
 
-export type ProviderName = 'WUZAPI' | 'EVOLUTION' | 'TELEGRAM' | 'WEBCHAT' | 'WHATSAPP_CLOUD' | 'INSTAGRAM' | 'MESSENGER';
+export type ProviderName = 'WUZAPI' | 'EVOLUTION' | 'TELEGRAM' | 'WEBCHAT' | 'WHATSAPP_CLOUD' | 'INSTAGRAM' | 'MESSENGER' | 'EMAIL';
 /** Motores de WhatsApp configurados pela plataforma (Painel SaaS → Motores). */
 export type EngineName = 'WUZAPI' | 'EVOLUTION';
 
@@ -31,6 +31,8 @@ export type ProviderEvent =
       text?: string;
       senderName?: string;
       timestamp: number;
+      /** E-mail: assunto da mensagem. */
+      subject?: string;
     };
 
 export interface WhatsAppProvider {
@@ -45,7 +47,7 @@ export interface WhatsAppProvider {
   status(ref: InstanceRef): Promise<{ status: LinkStatus; phone?: string }>;
   logout(ref: InstanceRef): Promise<void>;
   remove(ref: InstanceRef): Promise<void>;
-  sendText(ref: InstanceRef, to: string, text: string): Promise<{ id?: string }>;
+  sendText(ref: InstanceRef, to: string, text: string, meta?: { subject?: string | null; inReplyTo?: string | null }): Promise<{ id?: string }>;
   /** Converte o corpo do webhook do motor em eventos padronizados. */
   parseWebhook(body: unknown): ProviderEvent[];
 }

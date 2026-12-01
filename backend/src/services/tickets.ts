@@ -37,14 +37,14 @@ export async function ingestMessage(
 ) {
   const { prisma, realtime } = deps;
   if (IGNORED.test(ev.chat)) return null;
-  const number = /^(tg|web|ig|fb):/.test(ev.chat) ? ev.chat : phoneFromJid(ev.chat);
-  if (!number || !(/^\d{6,20}$/.test(number) || /^(tg|web|ig|fb):[A-Za-z0-9_-]{1,80}$/.test(number))) return null;
+  const number = /^(tg|web|ig|fb|em):/.test(ev.chat) ? ev.chat : phoneFromJid(ev.chat);
+  if (!number || !(/^\d{6,20}$/.test(number) || /^(tg|web|ig|fb):[A-Za-z0-9_-]{1,80}$/.test(number) || /^em:[^\s@]{1,100}@[^\s@]{1,150}$/.test(number))) return null;
   const body = ev.text?.trim() || '[mídia ou tipo de mensagem ainda não suportado]';
 
   let contact = await prisma.contact.findUnique({ where: { tenantId_number: { tenantId: conn.tenantId, number } } });
   if (!contact) {
     contact = await prisma.contact.create({
-      data: { tenantId: conn.tenantId, number, name: (!ev.fromMe && ev.senderName) || number },
+      data: { tenantId: conn.tenantId, number, name: (!ev.fromMe && ev.senderName) || (number.startsWith('em:') ? number.slice(3) : number), email: number.startsWith('em:') ? number.slice(3) : null },
     });
   } else if (!ev.fromMe && ev.senderName && contact.name === contact.number) {
     contact = await prisma.contact.update({ where: { id: contact.id }, data: { name: ev.senderName } });
@@ -67,7 +67,9 @@ export async function ingestMessage(
 
   const isNewTicket = !ticket;
   if (!ticket) {
-    ticket = await prisma.ticket.create({ data: { tenantId: conn.tenantId, contactId: contact.id, connectionId: conn.id, origin: ev.fromMe ? 'ACTIVE' : 'RECEPTIVE' } });
+    ticket = await prisma.ticket.create({ data: { tenantId: conn.tenantId, contactId: contact.id, connectionId: conn.id, origin: ev.fromMe ? 'ACTIVE' : 'RECEPTIVE', subject: ev.subject?.slice(0, 250) ?? null } });
+  } else if (ev.subject && !ticket.subject) {
+    ticket = await prisma.ticket.update({ where: { id: ticket.id }, data: { subject: ev.subject.slice(0, 250) } });
   }
 
   const message = await prisma.message.create({

@@ -18,6 +18,20 @@ const createBody = z.object({
   phoneNumberId: z.string().trim().regex(/^\d{5,30}$/, 'ID do número: só dígitos').optional(),
   wabaId: z.string().trim().regex(/^\d{5,30}$/, 'ID da conta do WhatsApp Business: só dígitos').optional(),
   pageId: z.string().trim().regex(/^\d{5,30}$/, 'ID da página: só dígitos').optional(),
+  /** E-mail: caixa e servidores. */
+  email: z
+    .object({
+      user: z.string().trim().email(),
+      password: z.string().min(1).max(300),
+      fromName: z.string().trim().max(80).optional(),
+      imapHost: z.string().trim().min(3).max(200),
+      imapPort: z.number().int().min(1).max(65535).default(993),
+      imapSecure: z.boolean().default(true),
+      smtpHost: z.string().trim().min(3).max(200),
+      smtpPort: z.number().int().min(1).max(65535).default(587),
+      smtpSecure: z.boolean().default(false),
+    })
+    .optional(),
 });
 const webchatSettings = z.object({
   title: z.string().trim().min(1).max(60),
@@ -116,6 +130,7 @@ export async function connectionRoutes(app: FastifyInstance) {
       if (isMeta && !body.accessToken) throw badRequest('META_TOKEN_REQUIRED', 'Informe o token de acesso da Meta');
       if (providerName === 'WHATSAPP_CLOUD' && (!body.phoneNumberId || !body.wabaId)) throw badRequest('META_IDS_REQUIRED', 'Informe o ID do número e o ID da conta do WhatsApp Business');
       if ((providerName === 'INSTAGRAM' || providerName === 'MESSENGER') && !body.pageId) throw badRequest('META_IDS_REQUIRED', 'Informe o ID da página do Facebook');
+      if (providerName === 'EMAIL' && !body.email) throw badRequest('EMAIL_REQUIRED', 'Informe o e-mail, a senha e os servidores');
       const provider = await providers.get(providerName);
       const conn = await prisma.connection.create({
         data: {
@@ -130,7 +145,8 @@ export async function connectionRoutes(app: FastifyInstance) {
       try {
         const webhook = `${config.PUBLIC_API_URL.replace(/\/+$/, '')}/webhooks/${providerName}/${conn.id}/${conn.webhookSecret}`;
         const res = await provider.createInstance(conn.instanceKey, webhook, {
-          token: isMeta ? body.accessToken : body.botToken,
+          token: isMeta ? body.accessToken : providerName === 'EMAIL' ? body.email?.password : body.botToken,
+          ...(providerName === 'EMAIL' ? body.email : {}),
           phoneNumberId: body.phoneNumberId,
           wabaId: body.wabaId,
           pageId: body.pageId,

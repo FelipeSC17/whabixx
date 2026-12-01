@@ -146,6 +146,11 @@ export async function markPaid(app: FastifyInstance, invoiceId: number, method: 
   const inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
   if (inv.status === 'PAID') return inv;
   const paid = await prisma.invoice.update({ where: { id: inv.id }, data: { status: 'PAID', paidAt: new Date(), method } });
+  if (inv.kind === 'sms') {
+    if (inv.smsCredits) await prisma.smsLedger.create({ data: { tenantId: inv.tenantId, delta: inv.smsCredits, reason: 'purchase', refId: inv.id } });
+    app.realtime.toTenant(inv.tenantId, 'billing:update', { invoiceId: inv.id });
+    return paid;
+  }
   const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: inv.tenantId } });
   // Fatura do vencimento atual: o próximo vencimento vai um mês para frente.
   // Fatura de um mês antigo (o vencimento já andou): mantém o vencimento atual.
@@ -181,12 +186,12 @@ export async function runBilling(app: FastifyInstance, now = new Date()) {
     take: 200,
   });
   for (const t of due) {
-    const exists = await prisma.invoice.findFirst({ where: { tenantId: t.id, status: { in: ['PENDING', 'PAID'] }, dueDate: t.dueDate! } });
+    const exists = await prisma.invoice.findFirst({ where: { tenantId: t.id, kind: 'plan', status: { in: ['PENDING', 'PAID'] }, dueDate: t.dueDate! } });
     if (!exists) await createInvoice(app, t, t.dueDate!).catch((e) => app.log.error({ err: e, tenantId: t.id }, 'falha ao gerar fatura'));
   }
   if (cfg.autoBlock) {
     const limit = new Date(now.getTime() - cfg.graceDays * 86400000);
-    const late = await prisma.invoice.findMany({ where: { status: 'PENDING', dueDate: { lt: limit }, tenant: { status: 'ACTIVE' } }, select: { tenantId: true }, distinct: ['tenantId'] });
+    const late = await prisma.invoice.findMany({ where: { kind: 'plan', status: 'PENDING', dueDate: { lt: limit }, tenant: { status: 'ACTIVE' } }, select: { tenantId: true }, distinct: ['tenantId'] });
     for (const { tenantId } of late) {
       await prisma.tenant.update({ where: { id: tenantId }, data: { status: 'BLOCKED', blockedReason: 'BILLING' } });
       invalidateTenantCache(tenantId);

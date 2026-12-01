@@ -88,6 +88,7 @@ enum ConnectionProvider {
   WHATSAPP_CLOUD
   INSTAGRAM
   MESSENGER
+  EMAIL
 }
 
 enum ConnectionStatus {
@@ -244,6 +245,8 @@ model Ticket {
   firstResponseAt      DateTime?
   /// RECEPTIVE = o cliente começou a conversa; ACTIVE = a empresa começou.
   origin               String       @default("RECEPTIVE")
+  /// Assunto (atendimentos por e-mail).
+  subject              String?
   rating               Rating?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
@@ -691,6 +694,9 @@ model Invoice {
   /// Cliente avisou que pagou o Pix (aguarda conferência).
   notifiedAt   DateTime?
   gatewayError String?
+  /// plan = mensalidade; sms = compra de créditos de SMS
+  kind         String               @default("plan")
+  smsCredits   Int?
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
   commission   AffiliateCommission?
@@ -937,4 +943,49 @@ model WhatsAppTemplate {
 
   @@unique([connectionId, name, language])
   @@index([tenantId])
+}
+
+// ---------------- Etapa 9.2: e-mail e SMS ----------------
+
+/// Pedido de troca de senha ("Esqueci minha senha").
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Movimento de créditos de SMS (compra, envio, ajuste). Saldo = soma.
+model SmsLedger {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  delta     Int
+  /// purchase | send | refund | adjust
+  reason    String
+  refId     Int?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+model SmsMessage {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  to         String
+  body       String
+  segments   Int
+  /// SENT | FAILED
+  status     String
+  providerId String?
+  error      String?
+  userId     Int?
+  contactId  Int?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }

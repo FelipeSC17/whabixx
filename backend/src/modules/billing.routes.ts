@@ -81,7 +81,7 @@ export async function billingRoutes(app: FastifyInstance) {
       if (tenant._count.connections > plan.maxConnections) throw badRequest('PLAN_TOO_SMALL', `Este plano permite ${plan.maxConnections} conexões e a empresa tem ${tenant._count.connections}`);
       await prisma.tenant.update({ where: { id: tenant.id }, data: { planId: plan.id, ...(tenant.dueDate ? {} : { dueDate: new Date() }) } });
       // Faturas em aberto passam a ter o valor do plano novo.
-      const open = await prisma.invoice.findMany({ where: { tenantId: tenant.id, status: 'PENDING' } });
+      const open = await prisma.invoice.findMany({ where: { tenantId: tenant.id, status: 'PENDING', kind: 'plan' } });
       for (const inv of open) {
         await cancelOnGateway(app, inv);
         const updated = await prisma.invoice.update({

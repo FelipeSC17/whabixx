@@ -17,6 +17,9 @@ const schema = z.object({
   TELEGRAM_API_URL: z.string().url().optional(),
   /** Só para testes: troca o endereço da Graph API da Meta. */
   META_GRAPH_URL: z.string().url().optional(),
+  /** Só para testes: endereços das APIs de SMS. */
+  TWILIO_API_URL: z.string().url().optional(),
+  ZENVIA_API_URL: z.string().url().optional(),
   SIGNUP_ENABLED: z
     .string()
     .default('true')

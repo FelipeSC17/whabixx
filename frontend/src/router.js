@@ -24,6 +24,8 @@ export const router = createRouter({
   routes: [
     { path: '/login', component: page('LoginPage'), meta: { public: true } },
     { path: '/signup', component: page('SignupPage'), meta: { public: true } },
+    { path: '/esqueci-senha', component: page('ForgotPasswordPage'), meta: { public: true } },
+    { path: '/redefinir-senha/:token', component: page('ForgotPasswordPage'), meta: { public: true } },
     { path: '/agendar/:slug', component: page('PublicBookingPage'), meta: { public: true } },
     { path: '/webchat/:key', component: page('PublicWebchatPage'), meta: { public: true } },
     { path: '/f/:slug', component: page('PublicFormPage'), meta: { public: true } },

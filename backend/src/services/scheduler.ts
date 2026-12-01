@@ -5,7 +5,7 @@ import { getTenantSettings } from './settings.js';
 import { ticketInclude } from './tickets.js';
 import { formatLocal } from './agenda.js';
 import { runBilling } from './billing.js';
-import { runTelegramPolling } from './channels.js';
+import { runEmailPolling, runTelegramPolling } from './channels.js';
 
 /** Troca {{nome}} e {{primeiro_nome}} pelos dados do contato. */
 export function personalize(text: string, contact: Pick<Contact, 'name'>) {
@@ -153,6 +153,7 @@ export async function runScheduler(app: FastifyInstance, now = new Date()) {
   await runAppointmentReminders(app, now);
   await runBilling(app, now);
   await runTelegramPolling(app);
+  await runEmailPolling(app);
 }
 
 let lastRun: Date | null = null;

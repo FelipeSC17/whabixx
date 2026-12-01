@@ -66,7 +66,7 @@
           <div class="q-ml-sm col ellipsis">
             <div class="text-weight-bold ellipsis">{{ ticket.contact.name }}</div>
             <div class="text-caption wb-muted">
-              {{ fmtAddress(ticket.contact.number) }}<span v-if="ticket.connection"> · {{ ticket.connection.name }}</span>
+              <span v-if="ticket.subject" class="text-weight-medium">{{ ticket.subject }} · </span>{{ fmtAddress(ticket.contact.number) }}<span v-if="ticket.connection"> · {{ ticket.connection.name }}</span>
               <span v-if="ticket.user"> · com {{ ticket.user.name }}</span>
             </div>
             <div class="row items-center q-gutter-x-xs q-mt-xs">
