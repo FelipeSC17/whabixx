@@ -66,4 +66,4 @@ Testes: `cd backend && npm test`
 
 ---
 
-Desenvolvido por [Felipe Soares Cavalcante](https://github.com/FelipeSC17), com desenvolvimento assistido por IA (Claude Code), em etapas testadas uma a uma.
+Desenvolvido por [Felipe Soares Cavalcante](https://github.com/FelipeSC17), em etapas testadas uma a uma.
