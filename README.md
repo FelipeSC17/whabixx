@@ -2,6 +2,7 @@
 <p align="center">Plataforma SaaS multiempresa de atendimento omnichannel — WhatsApp, Instagram, Messenger, Telegram, e-mail, SMS e chat do site num só painel.</p>
 
 <p align="center">
+  <a href="https://github.com/FelipeSC17/whabixx/actions/workflows/ci.yml"><img src="https://github.com/FelipeSC17/whabixx/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white">
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white">
   <img src="https://img.shields.io/badge/Fastify-5-000?logo=fastify">
