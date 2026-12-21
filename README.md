@@ -9,9 +9,23 @@
   <img src="https://img.shields.io/badge/Vue-3-4FC08D?logo=vue.js&logoColor=white">
   <img src="https://img.shields.io/badge/Quasar-2-1976D2?logo=quasar">
   <img src="https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white">
-  <img src="https://img.shields.io/badge/Redis-BullMQ-DC382D?logo=redis&logoColor=white">
+  <img src="https://img.shields.io/badge/Socket.IO-tempo%20real-010101?logo=socket.io">
   <img src="https://img.shields.io/badge/testes-145-brightgreen">
 </p>
+
+<p align="center">
+  <img src="docs/telas/atendimento.webp" alt="Tela de atendimento com a lista de conversas e o chat com o cliente" width="100%">
+</p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/telas/painel.webp" alt="Dashboard com os indicadores do atendimento"><br><sub>Dashboard com indicadores por canal e fila</sub></td>
+<td width="50%"><img src="docs/telas/chatbot.webp" alt="Editor visual de chatbot com caixas ligadas por setas"><br><sub>Editor visual de chatbot</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/telas/kanban.webp" alt="Quadro Kanban com oportunidades de venda por etapa"><br><sub>Kanban de vendas. Todas as telas usam dados de exemplo.</sub></td>
+</tr>
+</table>
 
 ---
 
@@ -30,7 +44,7 @@
 - **Conexões de WhatsApp com dois motores** (WuzAPI e Evolution API) atrás de uma interface única de provedor — cada conexão escolhe o seu. Credenciais criptografadas com AES-GCM.
 - **Atendimento em tempo real** (Socket.IO): tickets, filas, transferência, notas, etiquetas, respostas rápidas, motivos de encerramento, avaliação pós-atendimento, chat interno.
 - **Chatbot e automações**: construtor de fluxos, regras, ausências, horário de atendimento, distribuição automática, base de conhecimento.
-- **Campanhas, agendamentos e follow-up** com filas no Redis (BullMQ).
+- **Campanhas, agendamentos e follow-up** enviados por um agendador próprio, com a fila guardada no PostgreSQL.
 - **CRM**: Kanban, tarefas, agenda.
 - **Relatórios e dashboard**.
 - **SaaS completo**: planos, cobrança (Pix e Asaas), financeiro, marca própria (white-label), comunicados, afiliados.
@@ -49,8 +63,8 @@
 frontend/   Vue 3 + Quasar (Vite)                → painel com 75 telas
 backend/    Fastify 5 + TypeScript + Prisma       → API REST + webhooks + Socket.IO
             providers/  WuzAPI | Evolution | Meta → camada de canais plugável
-            filas       Redis + BullMQ            → envios, campanhas, agendamentos
-docker-compose.dev.yml  Postgres, Redis, WuzAPI, Evolution para desenvolvimento
+            services/scheduler.ts                 → envios, campanhas, agendamentos
+docker-compose.dev.yml  Postgres, WuzAPI, Evolution (com Redis) para desenvolvimento
 ```
 
 Roteiro completo, com decisões técnicas e telas de cada etapa: [`docs/ROADMAP.md`](docs/ROADMAP.md).
@@ -58,7 +72,7 @@ Roteiro completo, com decisões técnicas e telas de cada etapa: [`docs/ROADMAP.
 ## Rodar localmente
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d   # Postgres, Redis e motores de WhatsApp
+docker compose -f docker-compose.dev.yml up -d   # Postgres e motores de WhatsApp
 cd backend && cp .env.example .env && npm install && npx prisma migrate dev && npm run db:seed && npm run dev
 cd frontend && npm install && npm run dev        # http://localhost:5173
 ```
