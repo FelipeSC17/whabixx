@@ -9,7 +9,7 @@ Mesmas **funções** que o sistema anterior oferecia; código, textos e visual p
 |---|---|---|
 | Backend | Node.js 24 + TypeScript + Fastify | Rápido, tipado, fácil de manter |
 | Banco | PostgreSQL + Prisma | Migrações versionadas, tipos gerados |
-| Filas / cache | Redis + BullMQ | Envio de mensagens, campanhas, agendamentos |
+| Agendador | `services/scheduler.ts`, com a fila no PostgreSQL | Envio de mensagens, campanhas e agendamentos sem mais um serviço para manter |
 | Tempo real | Socket.IO | Caixa de atendimento ao vivo |
 | Frontend | Vue 3 + Quasar (Vite) | Muitos componentes prontos para 126 telas |
 | WhatsApp | Camada `providers/` com **WuzAPI** e **Evolution API** | Cada conexão escolhe o motor |

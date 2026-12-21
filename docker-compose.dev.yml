@@ -1,4 +1,4 @@
-# Serviços de apoio para desenvolvimento local (banco e Redis).
+# Serviços de apoio para desenvolvimento local (banco e motores de WhatsApp; o Redis é usado só pela Evolution).
 # Uso: docker compose -f docker-compose.dev.yml up -d
 name: whabixx-dev
 
