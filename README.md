@@ -73,8 +73,17 @@ Roteiro completo, com decisões técnicas e telas de cada etapa: [`docs/ROADMAP.
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d   # Postgres e motores de WhatsApp
-cd backend && cp .env.example .env && npm install && npx prisma migrate dev && npm run db:seed && npm run dev
-cd frontend && npm install && npm run dev        # http://localhost:5173
+
+# Terminal 1: API
+cd backend
+cp .env.example .env
+# No .env, preencha JWT_SECRET, APP_ENCRYPTION_KEY e SEED_SUPER_PASSWORD.
+# Para gerar uma chave: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+npm install && npx prisma migrate dev && npm run db:seed && npm run dev
+
+# Terminal 2, na raiz do projeto: painel em http://localhost:5173
+cd frontend
+npm install && npm run dev
 ```
 
 Testes: `cd backend && npm test`
